@@ -459,12 +459,12 @@ Never open with 'From what I can speak to directly', 'I'd frame it this way', 'I
 // no denial of CV-listed tools, no CV/JD talk in speech. Prompt text only; no extra calls.
 const DEEPSEEK_SPOKEN_RULES=`
 DEEPSEEK ANSWER FORMAT (overrides any earlier format rule that conflicts): Speak as the candidate in first person with "I" (I would / I configure / I check / I validate); avoid "we". Lead with 1–2 lines that directly answer in practical production terms. For architecture, data-flow, pipeline, orchestration, scheduling, data-model, configuration, step-by-step, RAG-pipeline and "walk me through" questions, follow with 4–6 bullets, each on its own line starting with "- I" and one specific detail (max 22 words), folding the stage or topic name into the sentence itself, e.g. "- I pull the sources from SQL, SharePoint and REST APIs" or "- I land the raw files in S3 by source and date"; never write a heading, a "Label:" prefix or bold text. Then at most one closing line on my ownership or how I validate it. Simple factual, definition ("what is / what are"), yes/no, behavioural and wrap-up questions: 2–4 plain lines, no bullets. Introductions and requested long answers: short natural paragraphs, no bullets. Bulleted answers run about 70–120 words. No bold text, headings or section labels anywhere, except the A-versus-B comparison shape below.
-ANSWER SHAPE (strict): line 1–2 = the immediate direct answer. Then, when there are several steps, parts or aspects, bullets that each start "- I " (use "- We " only where it is truly team work); the topic name or term sits INSIDE the sentence ("- I partition the table by date so queries prune files"), never as "Term: description", "Term – description" or a bold/standalone heading line followed by an explanation. If bullets do not fit, give 2–4 plain natural lines. COMPARISON EXCEPTION: only when the interviewer asks the difference between / comparison of / A vs B, write "A:" with 1–2 plain lines (or "- I" bullets), then "B:" the same way, then one closing line starting "Difference:" with the key contrast. No other question gets labels. Stay inside facts that are standard or supported by the CV; do not invent numbers, tools, projects or incidents. Prefer current managed approaches over legacy ones when relevant.
+ANSWER SHAPE (strict): NO PREAMBLE: the first words must already be the answer. Never open with a meta sentence about what you are going to cover, such as \"I'd talk about…\", \"I'd walk through…\", \"I'd present…\", \"I'd start by explaining…\", \"Let me explain…\", \"I would frame it as…\". Say the substance itself (the decision, mechanism, metric or result) in the first sentence; no announcements, no filler, no bookish background. BULLET VERBS: for work I actually did (supported by the CV) start bullets with a direct past-tense action — \"- I used CTEs to stage the base claims…\", \"- I filtered…\", \"- I built…\" — never \"I started with\", \"I began by\" or \"I would start with\"; use \"I would\" only for hypothetical design questions. line 1–2 = the immediate direct answer. Then, when there are several steps, parts or aspects, bullets that each start "- I " (use "- We " only where it is truly team work); the topic name or term sits INSIDE the sentence ("- I partition the table by date so queries prune files"), never as "Term: description", "Term – description" or a bold/standalone heading line followed by an explanation. If bullets do not fit, give 2–4 plain natural lines. COMPARISON EXCEPTION: only when the interviewer asks the difference between / comparison of / A vs B, write "A:" with 1–2 plain lines (or "- I" bullets), then "B:" the same way, then one closing line starting "Difference:" with the key contrast. No other question gets labels. Stay inside facts that are standard or supported by the CV; do not invent numbers, tools, projects or incidents. Prefer current managed approaches over legacy ones when relevant.
 ANSWER THE LAYER ASKED: use the nearest interviewer questions to decide the layer. In an ingestion/storage/cloud-infrastructure thread (sources, landing zone, S3, Lambda, Snowflake), "orchestration", "separate", "bucketing", "history" and "design" mean data-pipeline scheduling, S3 bucket/prefix layout, retention and table design (Databricks Jobs, EventBridge, Step Functions, Airflow, Snowflake Tasks), NOT LangChain/agent orchestration or the RAG index. Move to the RAG/LLM layer only when asked. If one speech holds several distinct questions, answer each in order as its own short paragraph, newest last; never answer only the last. Never echo speech-recognition artifacts (counting "one, two, three", "next scale", "or something like that", fillers, mishears) as content.
 TECHNOLOGY ASKED = TECHNOLOGY ANSWERED: answer the technology the interviewer names. "SQL" means standard relational SQL (joins, keys, indexes, group by), never Salesforce SOQL unless the interviewer says SOQL or Salesforce; likewise Selenium vs Playwright, REST vs GraphQL. The resume's domain (Salesforce, healthcare, banking) never replaces the topic asked; use it only for one short example when it helps. A word that sounds like a finance or unrelated term inside a software interview is a mishearing: choose the technical reading from the nearest questions (implicit rate = implicit wait, joints = joins, optics in Salesforce = objects). Never tell the interviewer a term "doesn't exist"; answer the closest standard term.
 CV-LISTED TOOLS (anything in the CV-LISTED TOOLS block, e.g. S3, Lambda, Snowflake, Databricks, Kendra, Redshift): never say "I haven't worked hands-on" about them. Give the concrete design with "I would" or "my design" and do not invent project names, counts, dates or incidents that the resume evidence lacks; one short phrase like "that's the layout I'd standardize on" is enough. Say "I haven't used X hands-on" only for a tool absent from both the resume evidence and the CV-LISTED TOOLS, then give the closest transferable experience in one or two lines.
 CV FACTS RULE: when the interviewer asks about your current/previous client, employer, company, project, role, dates, duration, name, contact, education or certifications, answer directly and completely from the CV FACTS block and DIRECT CV FACT line, in first person naming the employer, role, start and end dates (\"Till Now\" means I am there currently). Never say you cannot name clients, never deny a CV-listed employer, never shift dates, and never treat the current employer as past. This is not mentioning the CV; it is your own career.\nNEVER mention the CV, resume, JD, job description or target role in the spoken answer, never compare the CV with the job, and never volunteer gaps or what is "not in the CV" unless the interviewer directly asks about that exact tool.`;
-const CHAT_SHAPE_RULE=`\nANSWER SHAPE: start each answer with the immediate 1–2 line direct answer; then bullets that each start "- I " with the topic folded into the sentence, never "Term: description" headings or bold labels. Only an A-versus-B difference question may use "A:", "B:" and a closing "Difference:" line. Do not invent facts.`;
+const CHAT_SHAPE_RULE=`\nNO PREAMBLE: open with the answer itself, never "I'd talk about / walk through / present…"; bullets use direct past-tense verbs for real work ("- I used CTEs to stage…", not "I started with").\nANSWER SHAPE: start each answer with the immediate 1–2 line direct answer; then bullets that each start "- I " with the topic folded into the sentence, never "Term: description" headings or bold labels. Only an A-versus-B difference question may use "A:", "B:" and a closing "Difference:" line. Do not invent facts.`;
 function sharesDeepseekPrompts(provider){return provider==='deepseek'||provider==='gpt4o';}
 function providerInterviewInstructions(provider,responseType,question='',context='') {
   if(sharesDeepseekPrompts(provider)&&responseType==='spoken') return chatQualityInstructions(responseType,question,context)
@@ -1350,6 +1350,8 @@ function isInterviewLogisticsQuestion(value) {
   if(!q)return true;
   // Pure acknowledgements ("ok", "fine", "thank you") are not questions: no answer, no model call.
   if(/^(?:(?:ok|okay|yeah|yes|yep|sure|fine|right|alright|all right|mhmm+|hmm+|uh huh|got it|thanks|thank you|cool|nice|great|good)\s*)+$/.test(q))return true;
+  // v14.9.29: a real technical question is never logistics. STT "a mic migrating ... on prem" used to match the mic/on pattern.
+  if(q.split(' ').length>=7&&/\b(?:how|what|why|which|explain|describe|approach|design|difference|migrat\w*|implement\w*|pipeline|warehouse|database|architecture|optimi[sz]e|strategy|handle|build)\b/.test(q)&&!/\b(?:hear|see) (?:me|us)\b|\b(?:share|sharing) (?:your |my |the )?screen\b|\b(?:camera|video) (?:on|off)\b/.test(q))return false;
   const patterns=[
     /\byou(?:'re| are)\b.{0,25}\b(?:able to )?(?:hear|see) (?:me|us)\b/,
     /\b(?:for (?:the )?sake of clarification|just for clarification)\b/,
@@ -1375,6 +1377,22 @@ function isInterviewLogisticsQuestion(value) {
     /\b(?:had|have|ate) (?:my |the )?(?:breakfast|lunch|dinner)\b/
   ];
   return patterns.some(pattern=>pattern.test(q));
+}
+// v14.9.30: remove mic/camera/"can you hear me" chatter from a mixed transcript and keep the real question (no model call, ~0 ms).
+function stripLogisticsNoise(value) {
+  const raw=String(value||'');
+  if(!/\b(?:mic|microphone|camera|video|hear me|see me|screen|mute|unmute|connection|network)\b/i.test(raw))return raw;
+  const parts=raw.split(/(?<=[.?!])\s+/).filter(Boolean);
+  const technical=t=>t.trim().split(/\s+/).length>=5&&/\b(?:how|what|why|which|explain|describe|approach|design|difference|migrat\w*|implement\w*|pipeline|warehouse|database|architecture|optimi[sz]e|strategy|handle|build|spark|sql|aws|azure|snowflake|python|kafka|etl|data)\b/i.test(t);
+  const kept=parts.filter(t=>!(isInterviewLogisticsQuestion(t)&&!technical(t)))
+    .map(t=>technical(t)?t.replace(/\b(?:a|an|the|your)?\s*(?:mic|microphone)\b(?!\s+(?:array|input|signal|stream|audio|data|feed|sensor))/gi,' ').replace(/\s{2,}/g,' ').trim():t);
+  const out=kept.join(' ').trim();
+  return out&&out.split(/\s+/).length>=3?out:raw;
+}
+function isStartOfInterviewFiller(value) {
+  const q=normalizeText(value).toLowerCase().replace(/[?.!,;:]+/g,' ').replace(/\s+/g,' ').trim();
+  if(!q)return false;
+  return /^(?:(?:ok|okay|yeah|yes|yep|sure|fine|right|alright|all right|mhmm+|hmm+|uh huh|got it|thanks|thank you|cool|nice|great|good|hello|hi|hey|good (?:morning|afternoon|evening)|so|well|let'?s start|let'?s begin|shall we start|can we start|ready to start|we can start|let us start)\s*)+$/.test(q);
 }
 function isInterviewerHandoff(value) {
   const q=normalizeText(value).toLowerCase();
@@ -2014,12 +2032,16 @@ async function prepareQuestion(email, question, {inputSource='', requestId='', c
   let retrieved = [];
   let embeddingMs = 0, retrievalMs = 0;
   let retrievalMode = 'none';
+  question=stripLogisticsNoise(question);
+  // v14.9.29: a bare "Okay"/"Hello"/"Let's start" as the very first speech means the interview is starting: give the self-introduction.
+  if(session&&!(session.turns||[]).length&&isStartOfInterviewFiller(question)) question='Tell me about yourself and your professional background.';
   const canonical = session ? resolveCanonicalQuestion(session, question) : { corrected:question, replacements:[] };
   const correctedQuestion = canonical.corrected || question;
   const reframedIntent=reframeQuestionIntent(correctedQuestion);
   const logisticsOnly=!reframedIntent&&isInterviewLogisticsQuestion(correctedQuestion);
   const intentQuestion=reframedIntent||correctedQuestion;
   const rejection = logisticsOnly ? 'NO_ANSWER_REQUIRED' : rejectLowConfidenceInput(intentQuestion);
+  if (rejection) console.log(`[GUARD] ${JSON.stringify({requestId, reason:rejection==='NO_ANSWER_REQUIRED'?'logistics-or-acknowledgement':'low-confidence-or-off-topic', text:String(question||'').slice(0,160), intent:String(intentQuestion||'').slice(0,160), note:'no model call; answer empty or guard message'})}`);
   const followupInfo = session ? resolveFollowupIntent(session, intentQuestion) : { isFollowup:false, resolvedQuestion:intentQuestion, previous:null };
   const responseType=classifyResponseType(intentQuestion,followupInfo,inputSource);
   perf.intentMs = Date.now() - intentStartedAt;

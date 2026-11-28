@@ -40,3 +40,13 @@ Fix (no format/architecture/latency change; no extra model call):
 
 ## v14.9.28 — answer shape
 Immediate 1–2 line answer, then "- I …" bullets with the topic folded into the sentence (no "Term: description" headings). Labels (A:, B:, Difference:) only for difference/compare/A-vs-B questions. Applied to spoken (DeepSeek/GPT-4o) rules and a compact rule for multi-question chat-provider answers. No change to retrieval, routing, latency or OpenAI prompts.
+
+## v14.9.29 — "No answer returned" fix
+- `isInterviewLogisticsQuestion` matched STT "a mic migrating an on prem ..." as a microphone check (mic ... on) and returned an empty answer. Technical questions (7+ words with how/what/migrate/design/etc.) are now never logistics.
+- A bare "Okay/Hello/Let's start" as the first speech of a session now answers "Tell me about yourself" (self-introduction). Mid-interview acknowledgements still produce no model call.
+- Every local-guard stop now logs `[GUARD] {...}` (request, reason, text) so empty answers are visible in logs.
+- Test: QUALITY_GUARD_TESTS.js.
+
+## v14.9.30 — noise stripping + no preamble
+- `stripLogisticsNoise`: mic/camera/"can you hear me" sentences are removed from a mixed transcript and the stray word "mic/microphone" is dropped inside a technical sentence ("approach a mic migrating…" → "approach migrating…"); legitimate "camera feed"/"microphone array" kept. Pure string work, ~0 ms, no model call.
+- Prompt rules: NO PREAMBLE (answer in the first words, no "I'd talk about / walk through / present…") and BULLET VERBS (direct past tense "I used CTEs to stage…", not "I started with").
