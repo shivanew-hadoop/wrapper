@@ -11,7 +11,7 @@ const esc=value=>String(value??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;
 function message(text,bad=false){$('authMsg').textContent=text;$('authMsg').className=bad?'bad':'good'}
 
 function buildActivity(data){
-  const items=data.orders.map(order=>({type:'purchase',title:order.status==='paid'?'Credits purchased':'Payment '+order.status,detail:`${mins(order.credits_seconds)} · ₹${(order.amount_paise/100).toFixed(0)}`,amount:order.status==='paid'?`+${mins(order.credits_seconds)}`:order.status,date:order.paid_at||order.created_at,sort:order.paid_at||order.created_at}));
+  const items=data.orders.map(order=>({type:'purchase',title:order.status==='paid'?'Credits purchased':'Payment '+order.status,detail:`${mins(order.credits_seconds)} · ${order.currency==='USD'?'$':'₹'}${(order.amount_paise/100).toFixed(2)}`,amount:order.status==='paid'?`+${mins(order.credits_seconds)}`:order.status,date:order.paid_at||order.created_at,sort:order.paid_at||order.created_at}));
   const usage=new Map();
   for(const row of data.ledger){
     if(row.reason==='purchase')continue;
@@ -40,11 +40,11 @@ function renderInterviewHistory(){
   document.querySelectorAll('.downloadTranscript').forEach(button=>button.onclick=async()=>{const original=button.textContent;try{button.disabled=true;button.textContent='Preparing…';const blob=await apiBlob(`/api/interview-transcripts/${encodeURIComponent(button.dataset.id)}/pdf`);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;const session=interviewSessions.find(item=>String(item.id)===String(button.dataset.id));a.download=topperPdfName(session?.endedAt);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){alert(e.message)}finally{button.disabled=false;button.textContent=original}});
 }
 async function loadInterviewHistory(){try{const d=await api('/api/interview-transcripts');interviewSessions=Array.isArray(d.sessions)?d.sessions:[];renderInterviewHistory()}catch(e){interviewSessions=[];renderInterviewHistory()}}
-async function load(){if(!token)return;try{const d=await api('/api/account');current=d.user;document.body.classList.add('authenticated');$('auth').classList.add('hidden');$('account').classList.remove('hidden');$('logout').classList.remove('hidden');$('remaining').textContent=mins(current.remainingSeconds);$('profile').textContent=`${current.name||''} · ${current.email} · Status: ${current.status}`;activity=buildActivity(d);renderHistory();await loadInterviewHistory();if(current.role==='admin')loadAdmin();const returnedOrder=new URLSearchParams(location.search).get('phonepeOrder');if(returnedOrder){history.replaceState(null,'',location.pathname);setTimeout(()=>verifyPhonePeOrder(returnedOrder),0)}}catch(e){localStorage.removeItem('topperToken');token='';document.body.classList.remove('authenticated');message(e.message,true)}}
+async function load(){if(!token)return;try{const d=await api('/api/account');current=d.user;document.body.classList.add('authenticated');$('auth').classList.add('hidden');$('account').classList.remove('hidden');$('logout').classList.remove('hidden');$('remaining').textContent=mins(current.remainingSeconds);$('profile').textContent=`${current.name||''} · ${current.email} · Status: ${current.status}`;$('currency').querySelector('[value=USD]').disabled=!d.plan.usdEnabled;activity=buildActivity(d);renderHistory();for(const o of d.orders.filter(o=>o.provider_order_id.startsWith('cf_')&&o.status==='created')){const b=document.createElement('button');b.textContent='Check payment '+o.provider_order_id.slice(-8);b.onclick=()=>verifyCF(o.provider_order_id);$('history').append(b);}await loadInterviewHistory();if(current.role==='admin')loadAdmin();const cfOrder=new URLSearchParams(location.search).get('cashfreeOrder');if(cfOrder){history.replaceState(null,'',location.pathname);verifyCF(cfOrder);}const returnedOrder=new URLSearchParams(location.search).get('phonepeOrder');if(returnedOrder){history.replaceState(null,'',location.pathname);setTimeout(()=>verifyPhonePeOrder(returnedOrder),0)}}catch(e){localStorage.removeItem('topperToken');token='';document.body.classList.remove('authenticated');message(e.message,true)}}
 async function auth(kind){try{const d=await api(`/api/auth/${kind}`,{method:'POST',body:JSON.stringify({name:$('name').value,email:$('email').value,password:$('password').value})});token=d.token;localStorage.setItem('topperToken',token);history.replaceState(null,'',location.pathname);await load();$('account')?.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){message(e.message,true)}}
 $('login').onclick=()=>auth('login');$('register').onclick=()=>auth('register');$('logout').onclick=()=>{localStorage.removeItem('topperToken');location.href='/'};
 // Standard portal keyboard behaviour: Enter submits login from any auth field.
-for(const id of ['name','email','password'])$(id).addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&!event.repeat){event.preventDefault();auth('login')}});
+for(const id of ['name','email','password'])$(id).addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&!event.repeat){event.preventDefault();auth(location.hash==='#register'?'register':'login')}});
 async function verifyPhonePeOrder(merchantOrderId){
   if(!merchantOrderId)return;
   try{
@@ -54,21 +54,12 @@ async function verifyPhonePeOrder(merchantOrderId){
     else alert(`Payment ${d.status||'could not be confirmed'}.`);
   }catch(e){alert(e.message)}
 }
-$('buy').onclick=async()=>{
-  try{
-    const d=await api('/api/payments/order',{method:'POST',body:'{}'});
-    const finish=async response=>{
-      if(response==='CONCLUDED')await verifyPhonePeOrder(d.merchantOrderId);
-    };
-    if(window.PhonePeCheckout&&window.PhonePeCheckout.transact){
-      window.PhonePeCheckout.transact({tokenUrl:d.checkoutUrl,callback:finish,type:'IFRAME'});
-    }else{
-      location.href=d.checkoutUrl;
-    }
-  }catch(e){alert(e.message)}
-};
+async function verifyCF(id){try{const d=await api('/api/cashfree/verify',{method:'POST',body:JSON.stringify({id})});if(d.status==='paid')await load();else alert('Payment pending. Check account activity to verify again.');}catch(e){alert(e.message)}}
+$('buy').onclick=async()=>{const b=$('buy');try{b.disabled=true;const d=await api('/api/cashfree/order',{method:'POST',body:JSON.stringify({currency:$('currency').value,phone:$('paymentPhone').value})});await Cashfree({mode:d.mode}).checkout({paymentSessionId:d.session,redirectTarget:'_self'});}catch(e){alert(e.message)}finally{b.disabled=false}};
 $('launch').onclick=async()=>{const button=$('launch'),status=$('launchStatus');try{button.disabled=true;status.textContent='Opening Topper…';const d=await api('/api/desktop/launch-token',{method:'POST',body:'{}'});location.href=d.launchUrl;setTimeout(()=>{status.textContent='Topper did not open? Install it once, then click Launch Topper again.';button.disabled=false},2200)}catch(e){status.textContent=e.message||'Unable to launch Topper.';button.disabled=false}};
 async function loadAdmin(){const d=await api('/api/admin/dashboard');$('admin').classList.remove('hidden');$('stats').textContent=`Users: ${d.stats.users||0} · Active listening: ${d.stats.active||0} · With credits: ${d.stats.credited||0} · No credits: ${d.stats.pending||0}`;$('users').innerHTML=d.users.map(user=>`<div class="user"><span>${esc(user.email)}</span><span>${esc(user.status)}</span><span>${mins(user.credit_seconds)}</span><span>${esc(user.created_at)}</span></div>`).join('')}
 $('addCredits').onclick=async()=>{try{await api('/api/admin/credits',{method:'POST',body:JSON.stringify({email:$('creditEmail').value,minutes:Number($('creditMinutes').value)})});await loadAdmin()}catch(e){alert(e.message)}};
 for(const id of ['creditEmail','creditMinutes'])$(id).addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&!event.repeat){event.preventDefault();$('addCredits').click()}});
 load();
+
+function authMode(){if(location.hash==='#register'){document.querySelector('.authCard h2').textContent='Create your free account';$('password').autocomplete='new-password';$('auth').scrollIntoView();$('name').focus();}else if(location.hash==='#auth'){document.querySelector('.authCard h2').textContent='Host Login';$('password').autocomplete='current-password';}}window.addEventListener('hashchange',authMode);authMode();

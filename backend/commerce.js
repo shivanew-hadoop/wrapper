@@ -24,11 +24,19 @@ module.exports = function createCommerce({ app, dataDir, publicDir }) {
   // Backward-compatible migration for transcript summaries.
   try { db.prepare("ALTER TABLE interview_transcripts ADD COLUMN summary_json TEXT NOT NULL DEFAULT '{}'").run(); } catch (_) {}
   try { db.prepare("ALTER TABLE interview_transcripts ADD COLUMN metadata_json TEXT NOT NULL DEFAULT '{}'").run(); } catch (_) {}
+  try { db.exec("ALTER TABLE orders ADD COLUMN currency TEXT NOT NULL DEFAULT 'INR'"); } catch (_) {}
+  const cashfreeLive=process.env.CASHFREE_ENV==='production';
+  const usdEnabled=process.env.CASHFREE_ENABLE_USD==='true';
+  async function cf(path,body){
+    if(!process.env.CASHFREE_APP_ID||!process.env.CASHFREE_SECRET_KEY)throw new Error('Cashfree is not configured');
+    const r=await fetch((cashfreeLive?'https://api.cashfree.com/pg':'https://sandbox.cashfree.com/pg')+path,{method:body?'POST':'GET',headers:{'content-type':'application/json','x-api-version':'2023-08-01','x-client-id':process.env.CASHFREE_APP_ID,'x-client-secret':process.env.CASHFREE_SECRET_KEY},...(body?{body:JSON.stringify(body)}:{})});
+    const d=await r.json();if(!r.ok)throw new Error('Cashfree request failed');return d;
+  }
   const jwtSecret = String(process.env.JWT_SECRET || '');
   if (jwtSecret.length < 32) console.warn('[COMMERCE] JWT_SECRET must be at least 32 characters in production.');
   const secret = jwtSecret || crypto.randomBytes(48).toString('hex');
   const planSeconds = Math.max(60, Number(process.env.PLAN_CREDITS_MINUTES || 60) * 60);
-  const planPaise = Math.max(100, Number(process.env.PLAN_PRICE_PAISE || 59900));
+  const planPaise = Math.max(100, Number(process.env.PLAN_PRICE_PAISE || 29900));
 
   // PhonePe Business Payment Gateway (Standard Checkout v2).
   // Kept entirely on the commerce/control plane so interview/STT/RAG/LLM latency paths are unchanged.
@@ -330,15 +338,15 @@ if (adminEmail && adminPassword) {
   const express=require('express');
   app.use('/portal',express.static(publicDir,{extensions:['html']}));
   app.use('/',express.static(publicDir,{extensions:['html']}));
-  app.post('/api/auth/register',(req,res)=>{ try { const email=emailOf(req.body.email), password=String(req.body.password||''); if(!/^\S+@\S+\.\S+$/.test(email)||password.length<8)return res.status(400).json({ok:false,error:'Use a valid email and an 8+ character password'}); const info=db.prepare('INSERT INTO users(email,password_hash,name) VALUES(?,?,?)').run(email,bcrypt.hashSync(password,12),String(req.body.name||'').trim().slice(0,80)); const u=db.prepare('SELECT * FROM users WHERE id=?').get(info.lastInsertRowid); res.json({ok:true,token:sign(u),user:publicUser(u)}); }catch(e){res.status(409).json({ok:false,error:'Email is already registered'});} });
+  app.post('/api/auth/register',(req,res)=>{ try { const email=emailOf(req.body.email), password=String(req.body.password||''); if(!/^\S+@\S+\.\S+$/.test(email)||password.length<8)return res.status(400).json({ok:false,error:'Use a valid email and an 8+ character password'}); const name=String(req.body.name||'').trim().slice(0,80); if(!name)return res.status(400).json({error:'Enter your name'}); const info=db.transaction(()=>{const row=db.prepare('INSERT INTO users(email,password_hash,name) VALUES(?,?,?)').run(email,bcrypt.hashSync(password,12),name);credit(row.lastInsertRowid,1080,'welcome_trial','registration');return row;})(); const u=db.prepare('SELECT * FROM users WHERE id=?').get(info.lastInsertRowid); res.json({ok:true,token:sign(u),user:publicUser(u)}); }catch(e){res.status(409).json({ok:false,error:'Email is already registered'});} });
   app.post('/api/auth/login',(req,res)=>{ const u=db.prepare('SELECT * FROM users WHERE email=?').get(emailOf(req.body.email)); if(!u||!bcrypt.compareSync(String(req.body.password||''),u.password_hash)||u.status!=='active')return res.status(401).json({ok:false,error:'Invalid email or password'}); res.json({ok:true,token:sign(u),user:publicUser(u)}); });
   app.get('/api/account',auth(),(req,res)=>{
     const u=db.prepare('SELECT * FROM users WHERE id=?').get(req.authUser.id);
-    const orders=db.prepare('SELECT provider_order_id,provider_payment_id,amount_paise,credits_seconds,status,created_at,paid_at FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 50').all(u.id);
+    const orders=db.prepare('SELECT provider_order_id,provider_payment_id,amount_paise,currency,credits_seconds,status,created_at,paid_at FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 50').all(u.id);
     const adjustments=db.prepare("SELECT id sort_id,delta_seconds,reason,reference,created_at FROM credit_ledger WHERE user_id=? AND reason!='usage' ORDER BY id DESC LIMIT 100").all(u.id);
     const usage=db.prepare("SELECT MAX(id) sort_id,SUM(delta_seconds) delta_seconds,'usage' reason,reference,MAX(created_at) created_at FROM credit_ledger WHERE user_id=? AND reason='usage' GROUP BY reference ORDER BY sort_id DESC LIMIT 100").all(u.id);
     const ledger=[...adjustments,...usage].sort((a,b)=>b.sort_id-a.sort_id).slice(0,100).map(({sort_id,...row})=>row);
-    res.json({ok:true,user:publicUser(u),orders,ledger,plan:{pricePaise:planPaise,creditsSeconds:planSeconds,paymentProvider:'phonepe'}});
+    res.json({ok:true,user:publicUser(u),orders,ledger,plan:{pricePaise:planPaise,creditsSeconds:planSeconds,paymentProvider:'cashfree',usdEnabled}});
   });
   app.post('/api/desktop/launch-token',auth(),(req,res)=>{
     const now=Date.now(), raw=crypto.randomBytes(32).toString('base64url');
@@ -425,6 +433,24 @@ if (adminEmail && adminPassword) {
     return {status,localStatus};
   }
 
+  async function refreshCashfree(order){
+    const d=await cf('/orders/'+encodeURIComponent(order.provider_order_id));
+    if(d.order_id!==order.provider_order_id||d.order_currency!==order.currency||Math.round(Number(d.order_amount)*100)!==order.amount_paise)throw new Error('Cashfree order mismatch');
+    return db.transaction(()=>{const fresh=db.prepare('SELECT * FROM orders WHERE id=?').get(order.id);if(fresh.status==='paid')return 'paid';if(d.order_status==='PAID'){const ref='cashfree:'+order.provider_order_id;db.prepare("UPDATE orders SET status='paid',provider_payment_id=?,paid_at=CURRENT_TIMESTAMP WHERE id=?").run(ref,order.id);credit(order.user_id,order.credits_seconds,'purchase',ref);return 'paid';}return 'pending';})();
+  }
+  app.get('/api/site-config',(_req,res)=>res.json({email:process.env.TOPPER_SUPPORT_EMAIL||'support.topper@gmail.com',demoEmail:process.env.TOPPER_DEMO_EMAIL||process.env.TOPPER_SUPPORT_EMAIL||'support.topper@gmail.com',phone:process.env.TOPPER_SUPPORT_PHONE||'',business:process.env.TOPPER_LEGAL_NAME||'',address:process.env.TOPPER_BUSINESS_ADDRESS||'',usdEnabled}));
+  app.post('/api/cashfree/order',auth(),async(req,res)=>{try{
+    const currency=req.body.currency==='USD'?'USD':'INR';if(currency==='USD'&&!usdEnabled)return res.status(400).json({error:'USD checkout is not enabled'});
+    const phone=String(req.body.phone||'').trim();if(!/^\+?[0-9]{10,15}$/.test(phone))return res.status(400).json({error:'Enter a valid phone number'});
+    const id='cf_'+crypto.randomBytes(16).toString('hex'),amount=currency==='USD'?349:29900;
+    const base=String(process.env.PUBLIC_BASE_URL||'').replace(/\/$/,'');if(!base.startsWith('https://'))throw new Error('Configure HTTPS PUBLIC_BASE_URL');
+    const u=db.prepare('SELECT * FROM users WHERE id=?').get(req.authUser.id);
+    db.prepare('INSERT INTO orders(user_id,provider_order_id,amount_paise,credits_seconds,currency) VALUES(?,?,?,?,?)').run(u.id,id,amount,3600,currency);
+    const d=await cf('/orders',{order_id:id,order_amount:amount/100,order_currency:currency,customer_details:{customer_id:String(u.id),customer_name:u.name,customer_email:u.email,customer_phone:phone},order_meta:{return_url:base+'/?cashfreeOrder='+id,notify_url:base+'/api/cashfree/webhook'}});
+    if(!d.payment_session_id)throw new Error('Checkout session unavailable');res.json({id,session:d.payment_session_id,mode:cashfreeLive?'production':'sandbox'});
+  }catch(e){res.status(502).json({error:e.message});}});
+  app.post('/api/cashfree/verify',auth(),async(req,res)=>{try{const o=db.prepare('SELECT * FROM orders WHERE provider_order_id=? AND user_id=?').get(String(req.body.id||''),req.authUser.id);if(!o||!o.provider_order_id.startsWith('cf_'))return res.status(404).json({error:'Order not found'});res.json({status:await refreshCashfree(o)});}catch(e){res.status(502).json({error:e.message});}});
+  app.post('/api/cashfree/webhook',async(req,res)=>{try{const ts=String(req.headers['x-webhook-timestamp']||''),sig=String(req.headers['x-webhook-signature']||'');if(!ts||!req.rawBody||!process.env.CASHFREE_SECRET_KEY)return res.sendStatus(401);const expected=crypto.createHmac('sha256',process.env.CASHFREE_SECRET_KEY).update(ts).update(req.rawBody).digest('base64');if(sig.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(sig),Buffer.from(expected)))return res.sendStatus(401);const id=String(req.body?.data?.order?.order_id||'');const o=db.prepare('SELECT * FROM orders WHERE provider_order_id=?').get(id);if(o&&id.startsWith('cf_'))await refreshCashfree(o);res.sendStatus(200);}catch(e){res.sendStatus(502);}});
   app.post('/api/payments/order',auth(),async(req,res)=>{
     try{
       if(!phonePeConfigured())throw new Error('PhonePe payments are not configured');
