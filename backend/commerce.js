@@ -1,3 +1,4 @@
+const pricingPlans = require('./pricing-plans');
 const crypto = require('crypto');
 const path = require('path');
 const Database = require('better-sqlite3');
@@ -346,7 +347,7 @@ if (adminEmail && adminPassword) {
     const adjustments=db.prepare("SELECT id sort_id,delta_seconds,reason,reference,created_at FROM credit_ledger WHERE user_id=? AND reason!='usage' ORDER BY id DESC LIMIT 100").all(u.id);
     const usage=db.prepare("SELECT MAX(id) sort_id,SUM(delta_seconds) delta_seconds,'usage' reason,reference,MAX(created_at) created_at FROM credit_ledger WHERE user_id=? AND reason='usage' GROUP BY reference ORDER BY sort_id DESC LIMIT 100").all(u.id);
     const ledger=[...adjustments,...usage].sort((a,b)=>b.sort_id-a.sort_id).slice(0,100).map(({sort_id,...row})=>row);
-    res.json({ok:true,user:publicUser(u),orders,ledger,plan:{pricePaise:planPaise,creditsSeconds:planSeconds,paymentProvider:'cashfree',usdEnabled}});
+    res.json({ok:true,user:publicUser(u),orders,ledger,plan:{pricePaise:planPaise,creditsSeconds:planSeconds,paymentProvider:'cashfree',usdEnabled,plans:pricingPlans.plans}});
   });
   app.post('/api/desktop/launch-token',auth(),(req,res)=>{
     const now=Date.now(), raw=crypto.randomBytes(32).toString('base64url');
@@ -438,14 +439,16 @@ if (adminEmail && adminPassword) {
     if(d.order_id!==order.provider_order_id||d.order_currency!==order.currency||Math.round(Number(d.order_amount)*100)!==order.amount_paise)throw new Error('Cashfree order mismatch');
     return db.transaction(()=>{const fresh=db.prepare('SELECT * FROM orders WHERE id=?').get(order.id);if(fresh.status==='paid')return 'paid';if(d.order_status==='PAID'){const ref='cashfree:'+order.provider_order_id;db.prepare("UPDATE orders SET status='paid',provider_payment_id=?,paid_at=CURRENT_TIMESTAMP WHERE id=?").run(ref,order.id);credit(order.user_id,order.credits_seconds,'purchase',ref);return 'paid';}return 'pending';})();
   }
-  app.get('/api/site-config',(_req,res)=>res.json({email:process.env.TOPPER_SUPPORT_EMAIL||'support.topper@gmail.com',demoEmail:process.env.TOPPER_DEMO_EMAIL||process.env.TOPPER_SUPPORT_EMAIL||'support.topper@gmail.com',phone:process.env.TOPPER_SUPPORT_PHONE||'',business:process.env.TOPPER_LEGAL_NAME||'',address:process.env.TOPPER_BUSINESS_ADDRESS||'',usdEnabled}));
+  require('./demo-mail')(app);
+  app.get('/api/site-config',(_req,res)=>res.json({email:'contact.topperteam@gmail.com',demoEmail:'contact.topperteam@gmail.com',phone:'+919346073219',business:process.env.TOPPER_LEGAL_NAME||'',address:process.env.TOPPER_BUSINESS_ADDRESS||'',usdEnabled,plans:pricingPlans.plans}));
   app.post('/api/cashfree/order',auth(),async(req,res)=>{try{
     const currency=req.body.currency==='USD'?'USD':'INR';if(currency==='USD'&&!usdEnabled)return res.status(400).json({error:'USD checkout is not enabled'});
     const phone=String(req.body.phone||'').trim();if(!/^\+?[0-9]{10,15}$/.test(phone))return res.status(400).json({error:'Enter a valid phone number'});
-    const id='cf_'+crypto.randomBytes(16).toString('hex'),amount=currency==='USD'?349:29900;
-    const base=String(process.env.PUBLIC_BASE_URL||'').replace(/\/$/,'');if(!base.startsWith('https://'))throw new Error('Configure HTTPS PUBLIC_BASE_URL');
+    const quote=pricingPlans.quote(req.body.planId===undefined?'starter':req.body.planId,currency);if(!quote)return res.status(400).json({error:'Invalid pricing plan'});
+    const id='cf_'+crypto.randomBytes(16).toString('hex'),amount=quote.amount;
+    const base=String(process.env.PUBLIC_BASE_URL||'https://topper.zapperapp.in').trim().replace(/\/$/,'');if(!/^https:\/\/[^/\s?#]+$/.test(base))throw new Error('Payment URL configuration is invalid. Contact Topper Support.');
     const u=db.prepare('SELECT * FROM users WHERE id=?').get(req.authUser.id);
-    db.prepare('INSERT INTO orders(user_id,provider_order_id,amount_paise,credits_seconds,currency) VALUES(?,?,?,?,?)').run(u.id,id,amount,3600,currency);
+    db.prepare('INSERT INTO orders(user_id,provider_order_id,amount_paise,credits_seconds,currency) VALUES(?,?,?,?,?)').run(u.id,id,amount,quote.seconds,currency);
     const d=await cf('/orders',{order_id:id,order_amount:amount/100,order_currency:currency,customer_details:{customer_id:String(u.id),customer_name:u.name,customer_email:u.email,customer_phone:phone},order_meta:{return_url:base+'/?cashfreeOrder='+id,notify_url:base+'/api/cashfree/webhook'}});
     if(!d.payment_session_id)throw new Error('Checkout session unavailable');res.json({id,session:d.payment_session_id,mode:cashfreeLive?'production':'sandbox'});
   }catch(e){res.status(502).json({error:e.message});}});
