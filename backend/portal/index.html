@@ -12,7 +12,7 @@
 <body>
 <header class="siteHeader">
   <a class="logo" href="#top" aria-label="Topper home"><span>T</span><b>TOPPER</b></a>
-  <nav aria-label="Primary navigation">
+  <button id="menuToggle" type="button" aria-controls="primaryNav" aria-expanded="false" aria-label="Toggle navigation">☰ Menu</button><nav id="primaryNav" aria-label="Primary navigation">
     <a href="#features">Features</a>
     <a href="#how">How it works</a>
     <a href="#pricing">Pricing</a>
@@ -21,8 +21,9 @@
     <a class="authOnly" href="#interview-history">History</a>
     <a href="contact.html">Support</a>
     <a class="guestOnly" href="#auth">Host Login</a>
+    <a class="navCta guestOnly" href="#register">Start for Free</a>
+    <a class="adminOnly" href="#admin">Administration</a>
   </nav>
-  <a class="navCta guestOnly" href="#register">Start for Free</a>
   <button id="logout" class="headerLogout authOnly">Log out</button>
 </header>
 
@@ -44,9 +45,10 @@
       <div id="interviewHistory"><div class="emptyActivity">No saved session sessions yet.</div></div>
     </section>
     <section class="card historyCard"><div class="cardTitleRow"><div><span>ACCOUNT ACTIVITY</span><h2>Credits and payments</h2></div><a href="refund-policy.html">Refund policy</a></div><div id="history"></div></section>
-    <section id="admin" class="card hidden"><h2>Admin dashboard</h2><div id="stats"></div><div class="row"><input id="creditEmail" placeholder="User email"><input id="creditMinutes" type="number" placeholder="Minutes (+/-)"><button id="addCredits">Apply credits</button></div><div id="users"></div></section>
+    
   </section>
 
+  <section id="admin" class="dashboard hidden"><div class="dashboardTopline"><div><span class="eyebrow">ADMINISTRATION</span><h1>Operations dashboard</h1></div><button id="adminRefresh">Refresh</button></div><div id="stats" class="adminMetrics"></div><section class="card"><h2>User management</h2><input id="userSearch" placeholder="Search name or email" aria-label="Search users"><div class="adminTable" id="users"></div><div id="userPager"></div></section><section class="card"><h2>Account controls</h2><label>User email<input id="creditEmail" type="email" placeholder="Select a user above"></label><label>Credit adjustment (minutes, positive or negative)<input id="creditMinutes" type="number" step="1"></label><button id="addCredits">Apply adjustment</button><label>New temporary password<input id="resetPassword" type="password" autocomplete="new-password" minlength="12"></label><button id="resetUserPassword">Reset password</button><p id="adminStatus" role="status"></p></section><section class="card"><h2>Activity and payments</h2><p>Recorded registrations, credit changes, payments, usage sessions and password resets.</p><div class="adminTable" id="adminActivity"></div><div id="activityPager"></div></section></section>
   <section class="hero">
     <div class="heroCopy">
       <div class="eyebrow">REAL-TIME AI PRESENTATION ASSISTANT</div>
@@ -92,11 +94,11 @@
     <div class="trustCards"><article><strong>Signed access</strong><span>Account-linked desktop launch and authenticated usage.</span></article><article><strong>Server verification</strong><span>Credits are granted only after server-side payment confirmation.</span></article><article><strong>Transparent usage</strong><span>Credits, purchases and session activity remain visible in the account.</span></article></div>
   </section>
 
-  <section id="pricing" class="section planSection"><div class="sectionHead"><span>SIMPLE PRICING</span><h2>More time. Better value.</h2><p>Choose a one-time session pack. Credits are deducted only while listening.</p></div><div id="publicPlans" class="planGrid" aria-live="polite">Loading plans…</div><p>Secure checkout · <a href="terms.html">Terms</a> · <a href="refund-policy.html">Refund Policy</a></p></section>
+  <section id="pricing" class="section planSection"><div class="sectionHead"><span>SIMPLE PRICING</span><h2>More time. Better value.</h2><p>Choose a one-time session pack. Credits are deducted only while listening.</p></div><a class="primaryLink guestOnly" href="#register">Start for Free · 18 minutes</a><div id="publicPlans" class="planGrid" aria-live="polite">Loading plans…</div><p>Secure checkout · <a href="terms.html">Terms</a> · <a href="refund-policy.html">Refund Policy</a></p></section>
 
   <section id="auth" class="authSection guestOnly">
     <div class="authIntro"><span>YOUR TOPPER ACCOUNT</span><h2>One login for credits, history and secure desktop launch.</h2><p>Get 18 free listening minutes on registration. Already registered? Log in. New to Topper? Create an account using your name, email and a password of at least 8 characters.</p><div class="authBenefits"><span>✓ Secure desktop launch</span><span>✓ Credit balance & payment history</span><span>✓ Recent transcript access</span></div><a href="mailto:contact.topperteam@gmail.com">contact.topperteam@gmail.com</a></div>
-    <div class="authCard"><h2>Host Login</h2><input id="name" autocomplete="name" placeholder="Full name — registration only"><input id="email" type="email" autocomplete="email" placeholder="Email address"><input id="password" type="password" autocomplete="current-password" placeholder="Topper password — minimum 8 characters"><div class="row"><button id="login">Login</button><button id="register" class="ghost">Create account</button></div><p id="authMsg" aria-live="polite"></p><small>By continuing, you agree to our <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</small></div>
+    <div class="authCard" id="authForm"><h2>Host Login</h2><p id="authIntent" role="status"></p><a id="switchAuth" href="#register">New to Topper? Create an account</a><input id="name" autocomplete="name" placeholder="Full name — registration only"><input id="email" type="email" autocomplete="email" placeholder="Email address"><input id="password" type="password" autocomplete="current-password" placeholder="Topper password — minimum 8 characters"><div class="row"><button id="login">Login</button><button id="register" class="ghost">Create account</button></div><p id="authMsg" aria-live="polite"></p><small>By continuing, you agree to our <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</small></div>
   </section>
 <section id="demo" class="section"><div class="sectionHead"><span>PERSONAL WALKTHROUGH</span><h2>Schedule a demo</h2><p>Request a walkthrough of Topper for your presentation workflow.</p></div><form id="demoForm" class="authCard"><input name="name" placeholder="Full name" required><input name="email" type="email" placeholder="Email" required><input name="time" placeholder="Preferred date, time and timezone" required><button>Request demo</button><small>Your request is sent directly to Topper Support. A booking is confirmed only after our reply.</small><p id="demoStatus" role="status" aria-live="polite"></p></form></section></main>
 
