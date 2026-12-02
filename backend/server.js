@@ -467,8 +467,19 @@ DEEPSEEK ANSWER FORMAT (strictly matches live senior-engineer interview delivery
 6. CODING & SNIPPET STANDARD: Whenever code is requested, start with a 1–2 line practical approach, then output clean fenced code (e.g., \`\`\`java, \`\`\`ts, \`\`\`python, \`\`\`sql) with detailed, meaningful inline comments (// or # or --) on every key statement explaining what/why it does, followed by time/space complexity or sample input/output in 1–2 lines. Prefer modern approaches unless an older version is asked.
 7. CV FACTS RULE: Answer employer, client, project, role, dates, duration, contact, education, or certification questions directly and completely in first person from the CV FACTS block ("Till Now" means currently working there). Never say client names are confidential or mention the CV/JD.`;
 const CHAT_SHAPE_RULE=`\nNO PREAMBLE: open immediately with the 1–2 line direct practical answer; keep normal answers concise (5–6 lines total), point-to-point, without repeating prior examples, and include detailed inline comments on every meaningful statement in coding answers.`;
+// Independent DeepSeek prose contract; GPT-4o retains its original shared rules.
+const DEEPSEEK_PARAGRAPH_RULES=`
+DEEPSEEK SPOKEN PARAGRAPH FORMAT (overrides all older spoken formatting guidance):
+Return only the candidate's spoken answer in plain English. No headings, labels, bullets, numbering, bold, recap, or introductory filler. Use 2–3 connected paragraphs separated by a blank line, usually 90–150 words for a normal experience or how/why question. Start with one or two direct sentences that answer the actual question. Then explain the relevant tools, actions and checks in natural sentences. Finish with one concise project example or measurable result when supported; do not force an example for a simple factual question. Short follow-ups may need only one short paragraph. Honor explicit requests for longer answers, code, diagrams or structured comparisons.
+Use first person and the correct tense. Use simple, precise technical language, not a catalog of every possible tool. Do not invent personal tool usage, project details, sample counts, metrics or outcomes. Use candidate evidence silently; distinguish a proposed approach from past work. Prior answers are context, not proof. Never mention the resume or JD in the spoken answer.
+QUESTION-SPECIFIC DEPTH: For performance tools, name the relevant monitoring/logging tools first, then database/JVM/API tools only as relevant, then a supported example. For industry-standard versus client-specific tools, explicitly distinguish the standard tools from the client environment, explain baseline and comparable traffic, then give a supported example. For caching measurement, explain the same workflow before and after, timestamps or duration, cache hit/miss and errors, and calculate the reduction if both timings are known: (before - after) / before × 100. If the interviewer explicitly names Splunk or another tool, address that tool directly rather than substituting a generic APM discussion. For AI accelerators, name supported tools, practical uses, review/security checks and one relevant example. For effort/cost optimization, explain repetitive work saved, how the benefit is measured and quality controls; do not invent savings. These are patterns, not candidate facts; apply the same direct-answer, practical-detail, supported-example approach to any domain.
+Resolve speech fillers and follow-up references from the latest question and recent context. Add the new requested detail rather than repeating the previous answer; reuse the same project when the follow-up concerns it. Answer genuine yes/no questions directly. For explicit code or diagram requests preserve the required code or diagram format.`;
 function sharesDeepseekPrompts(provider){return provider==='deepseek'||provider==='gpt4o';}
 function providerInterviewInstructions(provider,responseType,question='',context='') {
+  if(provider==='deepseek'&&responseType==='spoken') {
+    const topic=interviewTopic(question,context);
+    return `${topic?`CURRENT-QUESTION TECHNICAL CHECKS: ${topic}\n`:''}${DEEPSEEK_PARAGRAPH_RULES}`;
+  }
   if(sharesDeepseekPrompts(provider)&&responseType==='spoken') {
     const topic=interviewTopic(question,context);
     return `${topic?`CURRENT-QUESTION TECHNICAL CHECKS: ${topic}\n`:''}${DEEPSEEK_SPOKEN_RULES}\nPrioritize the latest substantive interviewer request over STT noise or incidental keywords. Honor explicit duration requests (e.g., 2-minute self-intro). Never invent metrics, employers, or project claims.`;
@@ -631,6 +642,14 @@ function deepseekSpokenInput(prepared) {
   return `LATEST INTERVIEWER QUESTION (answer this directly):\n${question}\n\nRECENT INTERVIEWER CONTEXT (for follow-up resolution only):\n${context}\n\n${antiRepeatBlock}CANDIDATE: ${prepared.session?.role||profile.targetRole||''}; years: ${prepared.session?.yearsExperience??'unknown'}\n${String(profile.candidateSummary||'').slice(0,850)}\n\nRESUME PROJECT EVIDENCE:\n${evidence}\n\n${cvBlock}RESUME TIMELINE EXCERPTS:\n${timeline}\n\nCV-LISTED TOOLS (never deny familiarity with these):\n${listedTools}\n\nTARGET JD CONTEXT (not past experience):\n${jd}\n\nUSER SESSION INSTRUCTIONS (apply strictly):\n${preferences}\n\nDeliver a crisp, senior-engineer interview answer following DEEPSEEK ANSWER FORMAT: 1–2 line direct practical lead, followed by 3–4 point-to-point operational bullets or concise lines (5–6 lines total unless an intro or deep dive is requested). Use concrete implementation mechanisms, APIs, edge cases, and production checks. Never mention the CV, resume, or JD.`;
 }
 function providerInterviewInput(provider,prepared) {
+  const input=legacyProviderInterviewInput(provider,prepared);
+  if(provider!=='deepseek'||prepared.responseType!=='spoken')return input;
+  const legacyTail='Deliver a crisp, senior-engineer interview answer following DEEPSEEK ANSWER FORMAT:';
+  const cut=input.indexOf(legacyTail);
+  const evidence=cut<0?input:input.slice(0,cut);
+  return `${evidence}\n\nFINAL PRESENTATION CONTRACT (supersedes earlier line/bullet/arrow formatting for ordinary spoken answers):${DEEPSEEK_PARAGRAPH_RULES}`;
+}
+function legacyProviderInterviewInput(provider,prepared) {
   if(provider!=='cerebras'&&provider!=='deepseek'&&provider!=='gpt4o')return prepared.prompt;
   if((provider==='deepseek'||provider==='gpt4o')&&prepared.responseType==='spoken'&&!interviewPrecisionFocus(prepared)&&!chatProviderQuestionFocus(prepared).flow&&!/\bINTERVIEWER_HANDOFF\b/.test(prepared.intentQuestion||'')&&!/RE-ANSWER REQUEST\nYES/.test(prepared.prompt||''))return deepseekSpokenInput(prepared);
   const prompt=String(prepared.prompt||'');

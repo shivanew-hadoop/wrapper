@@ -1,0 +1,5 @@
+DeepSeek spoken-answer update
+
+Only backend/server.js runtime code changed. The new DeepSeek spoken system and user prompt contracts target natural paragraphs, direct answers, relevant tools, grounded examples, and follow-up specificity. GPT-4o and other providers retain their existing prompts. Code/snippet/diagram modes and streaming transport remain unchanged. No extra model calls or post-stream rewrite. The five supplied questions informed the guidance; no candidate-specific facts were hardcoded.
+
+Run `node --check backend/server.js` and `node QUALITY_DEEPSEEK_PARAGRAPH_TESTS.js` from topper_v25. Both passed locally. Existing tests: CV_FACTS, V10, V7, V8, V9 passed; DEEPSEEK_FORMAT, DEEPSEEK_SPOKEN, GUARD, V4, V5 failed in both original and modified archives. Some legacy format tests expect old bullets or provider parity. Live DeepSeek generation was not tested; the new test checks prompt contracts, not generated answers. Verify all five questions in a real session before deployment.
