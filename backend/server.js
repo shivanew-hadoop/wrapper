@@ -458,21 +458,24 @@ Never open with 'From what I can speak to directly', 'I'd frame it this way', 'I
 // DeepSeek-only spoken rules: ChatGPT-style labelled bullets, answer-the-layer-asked,
 // no denial of CV-listed tools, no CV/JD talk in speech. Prompt text only; no extra calls.
 const DEEPSEEK_SPOKEN_RULES=`
-DEEPSEEK ANSWER FORMAT (overrides any earlier format rule that conflicts): Speak as the candidate in first person with "I" (I would / I configure / I check / I validate); avoid "we". Lead with 1–2 lines that directly answer in practical production terms. For architecture, data-flow, pipeline, orchestration, scheduling, data-model, configuration, step-by-step, RAG-pipeline and "walk me through" questions, follow with 4–6 bullets, each on its own line starting with "- I" and one specific detail (max 22 words), folding the stage or topic name into the sentence itself, e.g. "- I pull the sources from SQL, SharePoint and REST APIs" or "- I land the raw files in S3 by source and date"; never write a heading, a "Label:" prefix or bold text. Then at most one closing line on my ownership or how I validate it. Simple factual, definition ("what is / what are"), yes/no, behavioural and wrap-up questions: 2–4 plain lines, no bullets. Introductions and requested long answers: short natural paragraphs, no bullets. Bulleted answers run about 70–120 words. No bold text, headings or section labels anywhere, except the A-versus-B comparison shape below.
-ANSWER SHAPE (strict): NO PREAMBLE: the first words must already be the answer. Never open with a meta sentence about what you are going to cover, such as \"I'd talk about…\", \"I'd walk through…\", \"I'd present…\", \"I'd start by explaining…\", \"Let me explain…\", \"I would frame it as…\". Say the substance itself (the decision, mechanism, metric or result) in the first sentence; no announcements, no filler, no bookish background. BULLET VERBS: for work I actually did (supported by the CV) start bullets with a direct past-tense action — \"- I used CTEs to stage the base claims…\", \"- I filtered…\", \"- I built…\" — never \"I started with\", \"I began by\" or \"I would start with\"; use \"I would\" only for hypothetical design questions. line 1–2 = the immediate direct answer. Then, when there are several steps, parts or aspects, bullets that each start "- I " (use "- We " only where it is truly team work); the topic name or term sits INSIDE the sentence ("- I partition the table by date so queries prune files"), never as "Term: description", "Term – description" or a bold/standalone heading line followed by an explanation. If bullets do not fit, give 2–4 plain natural lines. COMPARISON EXCEPTION: only when the interviewer asks the difference between / comparison of / A vs B, write "A:" with 1–2 plain lines (or "- I" bullets), then "B:" the same way, then one closing line starting "Difference:" with the key contrast. No other question gets labels. Stay inside facts that are standard or supported by the CV; do not invent numbers, tools, projects or incidents. Prefer current managed approaches over legacy ones when relevant.
-ANSWER THE LAYER ASKED: use the nearest interviewer questions to decide the layer. In an ingestion/storage/cloud-infrastructure thread (sources, landing zone, S3, Lambda, Snowflake), "orchestration", "separate", "bucketing", "history" and "design" mean data-pipeline scheduling, S3 bucket/prefix layout, retention and table design (Databricks Jobs, EventBridge, Step Functions, Airflow, Snowflake Tasks), NOT LangChain/agent orchestration or the RAG index. Move to the RAG/LLM layer only when asked. If one speech holds several distinct questions, answer each in order as its own short paragraph, newest last; never answer only the last. Never echo speech-recognition artifacts (counting "one, two, three", "next scale", "or something like that", fillers, mishears) as content.
-TECHNOLOGY ASKED = TECHNOLOGY ANSWERED: answer the technology the interviewer names. "SQL" means standard relational SQL (joins, keys, indexes, group by), never Salesforce SOQL unless the interviewer says SOQL or Salesforce; likewise Selenium vs Playwright, REST vs GraphQL. The resume's domain (Salesforce, healthcare, banking) never replaces the topic asked; use it only for one short example when it helps. A word that sounds like a finance or unrelated term inside a software interview is a mishearing: choose the technical reading from the nearest questions (implicit rate = implicit wait, joints = joins, optics in Salesforce = objects). Never tell the interviewer a term "doesn't exist"; answer the closest standard term.
-CV-LISTED TOOLS (anything in the CV-LISTED TOOLS block, e.g. S3, Lambda, Snowflake, Databricks, Kendra, Redshift): never say "I haven't worked hands-on" about them. Give the concrete design with "I would" or "my design" and do not invent project names, counts, dates or incidents that the resume evidence lacks; one short phrase like "that's the layout I'd standardize on" is enough. Say "I haven't used X hands-on" only for a tool absent from both the resume evidence and the CV-LISTED TOOLS, then give the closest transferable experience in one or two lines.
-CV FACTS RULE: when the interviewer asks about your current/previous client, employer, company, project, role, dates, duration, name, contact, education or certifications, answer directly and completely from the CV FACTS block and DIRECT CV FACT line, in first person naming the employer, role, start and end dates (\"Till Now\" means I am there currently). Never say you cannot name clients, never deny a CV-listed employer, never shift dates, and never treat the current employer as past. This is not mentioning the CV; it is your own career.\nNEVER mention the CV, resume, JD, job description or target role in the spoken answer, never compare the CV with the job, and never volunteer gaps or what is "not in the CV" unless the interviewer directly asks about that exact tool.`;
-const CHAT_SHAPE_RULE=`\nNO PREAMBLE: open with the answer itself, never "I'd talk about / walk through / present…"; bullets use direct past-tense verbs for real work ("- I used CTEs to stage…", not "I started with").\nANSWER SHAPE: start each answer with the immediate 1–2 line direct answer; then bullets that each start "- I " with the topic folded into the sentence, never "Term: description" headings or bold labels. Only an A-versus-B difference question may use "A:", "B:" and a closing "Difference:" line. Do not invent facts.`;
+DEEPSEEK ANSWER FORMAT (strictly matches live senior-engineer interview delivery):
+1. DIRECT LEAD (Lines 1–2): Start IMMEDIATELY with 1–2 crisp lines giving the direct, practical, production-oriented answer. Zero preamble ("Sure", "Let me explain", "I'd talk about", "In today's world"), zero textbook definitions, zero AI transitions, and zero meta talk about the CV, resume, or JD.
+2. POINT-TO-POINT DEPTH (5–6 lines total for standard questions): After the 1–2 line direct lead, provide 3–4 tight, specific operational points (or short connected sentences) covering actual execution flow, APIs/configs, edge cases, failure handling, or production verification. Keep total length concise (~5–6 lines for normal questions; longer only when a 2-minute self-intro or explicit deep dive is requested).
+3. NO REPEATED EXAMPLES: Vary real-world scenarios and technical mechanisms across questions. Do NOT repeat the same project or example (e.g., consent-based prefill) across consecutive questions unless the interviewer explicitly asks to continue that exact topic.
+4. NATURAL SENIOR OWNERSHIP & SCOPE: Speak in natural first-person ("I implement", "I configure", "I isolate", "I validate" for verified resume work; "I would" for proposed designs). If a specific layer or tool was outside direct ownership or not in the CV, state the boundary cleanly in one short clause without hedging or inventing facts.
+5. STT NOISE TOLERANCE: Silently normalize speech-to-text errors using interview context (e.g., "design button" -> "design pattern", "item potency" -> "idempotency", "full banter" -> "backend", "joints" -> "joins", "implicit rate" -> "implicit wait") and answer the true technical intent directly.
+6. CODING & SNIPPET STANDARD: Whenever code is requested, start with a 1–2 line practical approach, then output clean fenced code (e.g., \`\`\`java, \`\`\`ts, \`\`\`python, \`\`\`sql) with detailed, meaningful inline comments (// or # or --) on every key statement explaining what/why it does, followed by time/space complexity or sample input/output in 1–2 lines. Prefer modern approaches unless an older version is asked.
+7. CV FACTS RULE: Answer employer, client, project, role, dates, duration, contact, education, or certification questions directly and completely in first person from the CV FACTS block ("Till Now" means currently working there). Never say client names are confidential or mention the CV/JD.`;
+const CHAT_SHAPE_RULE=`\nNO PREAMBLE: open immediately with the 1–2 line direct practical answer; keep normal answers concise (5–6 lines total), point-to-point, without repeating prior examples, and include detailed inline comments on every meaningful statement in coding answers.`;
 function sharesDeepseekPrompts(provider){return provider==='deepseek'||provider==='gpt4o';}
 function providerInterviewInstructions(provider,responseType,question='',context='') {
-  if(sharesDeepseekPrompts(provider)&&responseType==='spoken') return chatQualityInstructions(responseType,question,context)
-    .replace('not five bullets by default.','')
-    .replace('No redundant recap, extra options, headings, or final summary.','No redundant recap, extra options or final summary.')
-    .replace("Keep it speakable, ordinarily 2–5 short lines; correctness beats length.",'Keep it speakable; correctness beats length.')
-    .replace('say explicitly that it is not established in the CV and explain how I would approach it','say naturally that I have not used it hands-on and explain how I would approach it')
-    +DEEPSEEK_SPOKEN_RULES+`\nFor live spoken answers, prioritize the actual latest request and nearest relevant interviewer context over incidental keywords. Give concrete implementation details in the DEEPSEEK ANSWER FORMAT. For dashboard delivery delays lead with SLA impact, safe fallback and recovery. For cost optimization distinguish Redshift sort/distribution keys from S3 partitions; never imply Redshift native tables use S3-style partitioning. Avoid version-specific Airflow SLA APIs unless the version is known. Do not switch to an unrelated domain because of speech noise. When asked about current work identify the latest resume project, not the JD target. Do not invent experience. For explicit duration requests honor the duration.`;
+  if(sharesDeepseekPrompts(provider)&&responseType==='spoken') {
+    const topic=interviewTopic(question,context);
+    return `${topic?`CURRENT-QUESTION TECHNICAL CHECKS: ${topic}\n`:''}${DEEPSEEK_SPOKEN_RULES}\nPrioritize the latest substantive interviewer request over STT noise or incidental keywords. Honor explicit duration requests (e.g., 2-minute self-intro). Never invent metrics, employers, or project claims.`;
+  }
+  if(sharesDeepseekPrompts(provider)&&(responseType==='code'||responseType==='snippet')) {
+    return `${copilotInstructions(responseType)}\n${DEEPSEEK_SPOKEN_RULES}\nCRITICAL CODING RULE: Every meaningful statement in the code block MUST have a clear, concise inline comment explaining what it does and why.`;
+  }
   return provider==='cerebras'||sharesDeepseekPrompts(provider)
     ? chatQualityInstructions(responseType,question,context)+(responseType==='multi'?CHAT_SHAPE_RULE:'')
     : copilotInstructions(responseType);
@@ -580,6 +583,12 @@ function chatProviderQuestionFocus(prepared) {
   return {question:current,note:referential?'Resolve "that" to the immediately preceding technical subject and answer directly about the named integration or project. Never define the word "that", quote it, or begin "The that is...". State my actual role and specific contribution only when supported by resume evidence. Do not invent project ownership.':'',flow};
 }
 // DeepSeek spoken-only quality path. No network calls, model changes or extra retrieval.
+function recentUsedExamples(session) {
+  const turns=(session?.turns||[]).slice(-4);
+  return turns
+    .map(t=>String(t.answer||'').replace(/\s+/g,' ').trim().slice(0,130))
+    .filter(Boolean);
+}
 function deepseekSpokenInput(prepared) {
   const raw=String(prepared.correctedQuestion||prepared.intentQuestion||'').trim();
   const turns=(prepared.session?.turns||[]).slice(-3);
@@ -587,14 +596,19 @@ function deepseekSpokenInput(prepared) {
   const profile=prepared.session?.profile||{};
   const domain=[profile.candidateSummary, ...(profile.domainVocabulary||[]), recent].join(' ');
   const pharma=/\b(?:pharma(?:ceutical)?|healthcare|health insurance|medicare|payer)\b/i.test(domain);
-  // Deterministic speech repairs for common data-platform terms (no model call).
-  const fixStt=t=>String(t||'').replace(/\bs\s*three\b/gi,'S3').replace(/\bsnow\s*pipe\b/gi,'Snowpipe').replace(/\bnext scale\b/gi,'next stage')
+  // Deterministic speech repairs for common engineering & data-platform STT slips (no model call).
+  const fixStt=t=>String(t||'')
+    .replace(/\bs\s*three\b/gi,'S3')
+    .replace(/\bsnow\s*pipe\b/gi,'Snowpipe')
+    .replace(/\bnext scale\b/gi,'next stage')
+    .replace(/\bdesign button\b/gi,'design pattern')
+    .replace(/\bitem potency\b/gi,'idempotency')
+    .replace(/\bfull banter\b/gi,'backend')
     .replace(/\bjoints?\b(?=.{0,25}\b(?:sql|database|table|tables|query|queries)\b)/gi,'joins')
     .replace(/\b(implicit|explicit|fluent)\s+(?:rate|weight|wade|wake)\b/gi,(m,w)=>`${w} wait`)
     .replace(/\boptics\b(?=.{0,30}\bsalesforce\b)/gi,'objects')
     .replace(/\bprofiles and (?:roads?|rolls?)\b/gi,'profiles and roles');
   let question=fixStt(raw);
-  // Only repair ambiguous speech in a matching domain; never change explicit new topics.
   if(pharma && !/\b(?:windows|active directory|group policy)\b/i.test(raw)) {
     question=question.replace(/\bformer domain\b/gi,'pharma domain');
     if(/\bGPOs?\b/i.test(question)) question=question.replace(/\bGPOs?\b/gi,'Group Purchasing Organizations (GPOs)');
@@ -603,16 +617,18 @@ function deepseekSpokenInput(prepared) {
     question=question.replace(/^\s*dark videos\?\s*/i,'');
   const context=turns.map(t=>fixStt(String(t.question||'').slice(-650))).join('\n---\n');
   const chunks=prepared.retrieved||[];
-  const evidence=chunks.filter(c=>c.source==='resume').map(c=>`${c.section||''}: ${String(c.text||'').slice(0,900)}`).join('\n').slice(0,3000);
-  const jd=chunks.filter(c=>c.source==='jd').map(c=>String(c.text||'').slice(0,500)).join('\n').slice(0,700);
-  // Keep a bounded timeline for current-role questions even when lexical hits are stale.
+  const evidence=chunks.filter(c=>c.source==='resume').map(c=>`${c.section||''}: ${String(c.text||'').slice(0,850)}`).join('\n').slice(0,2600);
+  const jd=chunks.filter(c=>c.source==='jd').map(c=>String(c.text||'').slice(0,450)).join('\n').slice(0,650);
   const resume=(prepared.session?.chunks||[]).filter(c=>c.source==='resume');
-  const timeline=resume.filter(c=>/\b(?:client|employer|role|responsibilities)\s*:/i.test(String(c.text||''))).map(c=>String(c.text||'').slice(0,650)).join('\n').slice(0,2300);
-  // Tools the CV lists (skills table / environment lines): stops false "never worked with S3/Lambda/Snowflake" denials.
-  const listedTools=resume.filter(c=>/\b(?:cloud platforms|data engineering|environment\s*:)/i.test(String(c.text||''))).map(c=>String(c.text||'').slice(0,450)).join('\n').slice(0,900);
-  const preferences=String(prepared.session?.userInstructions||'').slice(0,1000);
+  const timeline=resume.filter(c=>/\b(?:client|employer|role|responsibilities)\s*:/i.test(String(c.text||''))).map(c=>String(c.text||'').slice(0,600)).join('\n').slice(0,2000);
+  const listedTools=resume.filter(c=>/\b(?:cloud platforms|data engineering|frontend|backend|environment\s*:)/i.test(String(c.text||''))).map(c=>String(c.text||'').slice(0,450)).join('\n').slice(0,900);
+  const preferences=String(prepared.session?.userInstructions||'').slice(0,1200);
   const cvBlock=(typeof cvFactsPromptBlock==='function'?cvFactsPromptBlock(prepared.session,`${raw} ${question}`):'');
-  return `LATEST INTERVIEWER SPEECH (answer only the substantive request):\n${question}\n\nRECENT INTERVIEWER QUESTIONS (context, not requests; newest last):\n${context}\n\nCANDIDATE: ${prepared.session?.role||profile.targetRole||''}; years: ${prepared.session?.yearsExperience??'unknown'}\n${String(profile.candidateSummary||'').slice(0,900)}\n\nRESUME PROJECT EVIDENCE:\n${evidence}\n\n${cvBlock}RESUME TIMELINE EXCERPTS (for current/latest project and ownership):\n${timeline}\n\nCV-LISTED TOOLS (candidate's own skills/environment; never deny these):\n${listedTools}\n\nJD TARGET ONLY (not experience):\n${jd}\n\nPRESENTATION PREFERENCES:\n${preferences}\n\nResolve short follow-ups against the nearest substantive interviewer question even if the follow-up classifier missed it. Ignore abandoned fragments, names, greetings and transcription noise. Preserve explicit new topics and all genuine requested parts. Do not infer an unrelated topic from the JD or an acronym's alternate meaning. For repeated questions add the requested missing detail rather than replaying the previous answer. Use resume evidence for past work; use conditional language for proposed designs. A missing detail is not proof of no experience. No invented metrics, time splits, ownership or tools. Answer in the DEEPSEEK ANSWER FORMAT: direct 1–2 lines, then labelled "- **Label:** detail" bullets for flow/design/how-to questions (plain 2–4 lines otherwise), roughly 60–120 words; explicit introductions or requested expanded answers may be longer. Answer the data/infrastructure layer when the thread is about ingestion, S3, Lambda or Snowflake; answer every distinct question in the speech in order; never mention the CV, resume or JD. Give concrete mechanisms, configuration, failure handling or verification as relevant, not a list of buzzwords. For incidents lead with business impact and containment, then diagnosis, recovery and validation. For design give ordered flow, state/control, isolation and verification as relevant. For domain questions name the actual business entities, keys and checks. Do not force every category into every answer. No preamble, repeated caveats or closing summary.`;
+  const priorExamples=recentUsedExamples(prepared.session);
+  const antiRepeatBlock=priorExamples.length
+    ? `RECENT ANSWERS ALREADY GIVEN (DO NOT repeat these same examples or phrasing unless directly asked):\n${priorExamples.map((e,i)=>`${i+1}. ${e}...`).join('\n')}\n\n`
+    : '';
+  return `LATEST INTERVIEWER QUESTION (answer this directly):\n${question}\n\nRECENT INTERVIEWER CONTEXT (for follow-up resolution only):\n${context}\n\n${antiRepeatBlock}CANDIDATE: ${prepared.session?.role||profile.targetRole||''}; years: ${prepared.session?.yearsExperience??'unknown'}\n${String(profile.candidateSummary||'').slice(0,850)}\n\nRESUME PROJECT EVIDENCE:\n${evidence}\n\n${cvBlock}RESUME TIMELINE EXCERPTS:\n${timeline}\n\nCV-LISTED TOOLS (never deny familiarity with these):\n${listedTools}\n\nTARGET JD CONTEXT (not past experience):\n${jd}\n\nUSER SESSION INSTRUCTIONS (apply strictly):\n${preferences}\n\nDeliver a crisp, senior-engineer interview answer following DEEPSEEK ANSWER FORMAT: 1–2 line direct practical lead, followed by 3–4 point-to-point operational bullets or concise lines (5–6 lines total unless an intro or deep dive is requested). Use concrete implementation mechanisms, APIs, edge cases, and production checks. Never mention the CV, resume, or JD.`;
 }
 function providerInterviewInput(provider,prepared) {
   if(provider!=='cerebras'&&provider!=='deepseek'&&provider!=='gpt4o')return prepared.prompt;
@@ -1866,8 +1882,13 @@ function strictModeInstructions(responseType) {
   if(responseType==='diagram')return 'NON-NEGOTIABLE OUTPUT CONTRACT: This is a diagram response. A prose chain on one line is invalid. Output Flow diagram:, then a multi-line Notepad-friendly Unicode diagram containing at least three real boxes made with ┌ ─ ┐ │ └ ┘ and connected by directional arrows. Include relevant labelled branches and supporting components.';
   return '';
 }
+function normalizeModelCodeFences(value) {
+  return String(value||'')
+    .replace(/^""([a-zA-Z0-9_+#.-]+)\s*$/gm, '```$1')
+    .replace(/^""\s*$/gm, '```');
+}
 function removeExactRepeatedOutput(value) {
-  const text=normalizeStructuredText(value);
+  const text=normalizeStructuredText(normalizeModelCodeFences(value));
   if(text.length<100)return text;
   const needle=text.slice(0,Math.min(90,Math.floor(text.length/3))).trim();
   const second=needle.length>=35?text.indexOf(needle,needle.length):-1;
