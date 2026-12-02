@@ -1,0 +1,14 @@
+Required qualifications
+
+Strong experience designing, developing and supporting production software.
+Strong experience with Systematics core banking technology.
+Experience leading complex technical work and guiding engineers through design and delivery.
+Strong knowledge of software architecture, development practices, source control, automated testing and code review.
+Ability to troubleshoot complex systems and recommend practical, sustainable solutions.
+Clear communication skills and experience working with technical and non-technical partners.
+
+Preferred qualifications
+
+Experience with cloud-based services, distributed systems or microservices.
+Experience with continuous integration, continuous delivery and DevOps practices.
+Experience improving software performance, security, scalability or operational reliability.

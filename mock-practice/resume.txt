@@ -1,0 +1,179 @@
+SUMMARY
+Passionate and dedicated Software Engineer with strong expertise in Java, Spring Boot, Microservices, Kafka, and Cloud-native development, delivering high-impact
+solutions across Citi’s onboarding, workflow, payments, fraud, and analytics platforms. Experienced in building scalable REST APIs, event-driven systems, and
+secure provisioning workflows. Adept at optimizing performance, improving reliability, and driving CI/CD automation using Jenkins, GitHub Actions, Docker,
+Kubernetes, and OpenShift. Known for cross-team collaboration, production troubleshooting, and delivering clean, maintainable code in Agile environments.
+
+
+
+PROFESSIONAL EXPERIENCE
+Software Engineer
+Employer: Tata Consultancy Services, Client: Citibank
+Team: ICG                                                                                                                                     July 2026 – Present
+Documentation Stepper- Account Onboarding
+    •   Built pre-validation gate for the e-Signature flow in Angular, blocking DocuSign submission for invalid UOF documents.
+    •   Implemented dynamic checklist status overrides ("Errors Found") that auto-revert to server-driven status on valid upload.
+    •   Diagnosed and fixed a-10-second UI latency defect in document-management app.
+    •   Reduced end-to-end submission time ~50% (10s~4.5s) by building an RxJS prefetch/cache layer (shareReplay, catchError, takeUntil) that moved a blocking
+        network call off the critical path, with graceful fallback to a live call on cache failure.
+    •   Eliminated redundant validation cycles and added in-flight submission guards, preventing duplicate API calls from rapid clicks; optimized bulk processing
+        by removing an expensive computation from a nested loop.
+
+Full Stack Software Engineer
+Employer: Tata Consultancy Services, Client: Citibank
+Team: Branded Cards- Workflow Management                                                                                                      Feb 2026- July 2026
+BPO Migration
+    •   Engineered end to end BPO workflow modules with Java 17, Spring Boot 3.x, JPA, and React 19, delivering a type safe UI via Vite and integrating with
+        Citi’s ICGDS design system.
+    •   Designed versioned REST APIs in Spring Boot for IT Work Request lookup and cross CR conflict detection, consumed by a React SPA supporting multi-
+        stage approval workflows.
+    •   Optimized backend performance on Oracle and PostgreSQL by employing Spring Data JPA projection interfaces, reducing data payloads to only required
+        columns.
+    •   Refactored service layer with Java 17 record types for immutable DTOs, cutting boilerplate and improving code clarity.
+    •   Built a strongly typed full stack integration layer using Lombok generated DTOs, aligning Spring Boot controller contracts with React/TypeScript client
+        interfaces.
+    •   Created reusable Angular components and services for ITWR lookup, mirroring React custom hook patterns to standardize state management across the UI.
+    •   Implemented trigger based parent child orchestration in the UI, coordinating validation across nested Angular and React components.
+    •   Developed a type safe Axios client layer, enforcing contract alignment between frontend query parameters and Spring Boot controller signatures.
+    •   Automated deployment pipelines on Unix servers using shell scripts and Jenkins, streamlining releases for Spring Boot services and reducing manual effort.
+    •   Integrated Oracle database queries for financial reporting modules, leveraging Spring Data JPA to generate high throughput read only reports for compliance
+        teams.
+    •   Coordinated cross team sprint planning and code reviews, fostering collaboration between backend Java engineers and Angular UI developers to meet release
+        deadlines.
+    •   Authored Unix shell utilities for log aggregation and health check monitoring, improving incident response times for production microservices.
+
+Software Engineer
+Employer: Tata Consultancy Services, Client: Citibank
+Team: Branded Cards- Card Payment Domain – Middleware                                                                                   May 2024 – Feb 2026
+Driver’s Edge – Account Migration & Digital Relinking
+    •   Enhanced the Account Details microservice by extending the API to support post-migration account relinking for digital channels.
+    •   Implemented service-layer business logic to introduce and manage a new account lifecycle status "MIGRATED".
+    •   Extended DTOs and response models to include the new migration status and mapped account identifiers.
+    •   Updated and versioned Swagger definitions to reflect new response attributes.
+    •   Enhanced CRUD operations within the service and persistence layers to store and retrieve migration-related metadata.
+    •   Implemented first-login migration handling logic to automatically set the MIGRATED status for IBS-authorized users.
+    •   Developed logic to map and return the new migrated account number for authorized user roles.
+    •   Applied exception handling, input validation, and logging, collaborated with digital, identity, and migration teams to validate service logic.
+Costco Card Provisioning – Orchestration
+   •   Designed and enhanced the Costco Provisioning orchestration microservice in Java Spring Boot framework to enable secure provisioning of credit cards
+       within the Costco mobile application.
+   •   Developed APIs for transaction services such as transaction history, credit, debit, and account management, Fixed Deposit, etc.
+   •   Used Java Streams API to efficiently filter, map, and aggregate eligibility and account data,
+   •   Built Eligibility REST API, performing eligibility checks and forwarding request data to SAS for real-time decisioning.
+   •   Built the Update REST API to update provisioning status, persist decision notes, and trigger customer notifications upon completion.
+   •   Interpreted SAS decision responses to route requests through GREEN, YELLOW, or RED paths, driving automated approval, review, or rejection flows.
+   •   Ensured end-to-end request/response traceability, error handling, and idempotency across provisioning workflows.
+CitiShop Project – Eligibility & Partner User Profile
+   •   Developed and maintained the Eligibility microservice using Java and Spring Boot to invoke by digital channels to retrieve a list of eligible customer accounts
+   •   Designed and enhanced the Partner User Profile microservice with multiple POST REST APIs: First POST API to register shopping ID information and
+       Second POST API to check eligibility of shopping.
+   •   Used MongoDB to store and retrieve user profile and eligibility data.
+Card Account Locator Project
+   •   Built Java-based microservice and implemented REST APIs for credit card account location services.
+   •   Implemented the CardAccLocator API to return the geographical location of a credit card account number.
+   •   Enhanced the CardAccLocator v2 API to provide both location and account type, improving data granularity for analytics and compliance.
+   •   Used core data structures and the Java Collections Framework like Lists, Maps, Sets, for efficient in-memory processing of account and location data.
+   •   Utilized MySQL as the primary datastore for account lookup services.
+Late Fee & Disaster Relief Management Project
+   •   Worked on the Late Fee Management microservice, to support fee waiver and disaster relief workflows, to update customer disaster enrollment status.
+   •   Implemented RESTful APIs and handled request validation, exception handling, and standardized response models.
+   •   Built GET, UPDATE and POST REST API’s to retrieve eligible late fee transactions for customer fee waiver processing.
+   •   Used Java Collections Framework to process, filter, and track large sets of late fee transactions.
+   •   Designed logic using custom data structures for fast lookups, deduplication, and transaction state tracking
+   •   Collaborated with risk, operations, and downstream platform teams to ensure secure processing and reliable end-to-end execution.
+Billing Group – Credit Card Billing Information
+   •   Worked with the GET API to fetch billing group details, supporting downstream billing, statement, and payment workflows.
+   •   Utilized Java Streams API to filter, map, group, and aggregate transaction data, improving readability and performance when processing large volumes of
+       billing records.
+   •   Applied custom data structures and Java Collections to track transaction states, deduplicate records, and support concurrent processing.
+   •   Worked with MongoDB to query, validate, and persist billing and transaction data securely.
+
+
+Software Engineer
+Employer: Tata Consultancy Services, Client: Citibank
+Team: EventHub Management – Next Gen Analytics – Event Streaming Platform                                                                   Aug 2022- May 2024
+KYC Simplification
+   •   Designed and developed Spring Boot–based Kafka producer and consumer microservices handling ~500-field complex payloads, ensuring high reliability
+       and schema consistency.
+   •   Implemented Confluent Kafka Schema Registry to enable backward- and forward-compatible payload evolution without disrupting downstream consumers.
+   •   Built nested JSON payloads for customer and account events based on detailed taxonomy mapping, ensuring accurate data categorization and governance.
+   •   Established secure Kafka connectivity by generating Keytabs, configuring ACLs, and enabling READ/WRITE access for functional IDs across
+       environments.
+   •   Supported end-to-end delivery including CI/CD automation (Maven, Jenkins, Git), testing, production support, and authored detailed Runbooks and
+       Playbooks.
+EFD-IS – Enterprise Fraud Detection Flows (Google Mandate)
+   •   Developed and deployed Java/Spring Boot microservices supporting enterprise fraud detection workflows, following Agile and TDD practices.
+   •   Designed and exposed RESTful APIs, validated using Postman and Swagger, ensuring accurate request/response handling.
+   •   Implemented Spring MVC, AOP, JPA, and transaction management, adhering to clean architecture and separation of concerns.
+   •   Automated promotion across environments using Git → Bitbucket → Jenkins CI/CD pipelines, ensuring controlled and repeatable deployments.
+Enhance Fraud Manager
+   •   Built Spring Boot microservice to transmit and consume fraud-related data across Kafka topics, to support high-risk transaction (HRT).
+   •   Integrated MongoDB source data using Kafka SMT connectors, enabling real-time data ingestion without disrupting existing pipelines.
+   •   Analyzed impacted fields across HRTs, identifying transmit paths for modified and newly introduced attributes across fraud policies.
+   •   Worked extensively with Kerberos authentication, generating Keytabs via KDC LDAP, configuring ACLs, and validating secure data flow.
+FAME Project
+   •   Supported high-throughput Kafka pipelines handling high TPS workloads, designing topics with optimized partitioning for scalability.
+   •   Enhanced JSON payloads with new derived fields and ensured accurate propagation across raw and derived Kafka topics.
+   •   Developed and maintained Python scripts and REST APIs using Flask/Django, supporting downstream analytics and integrations.
+   •   Utilized pandas and NumPy for data transformation, aggregation, and validation using UUIDs and session identifiers.
+   •   Provided UAT, performance, pre-production, and post-production support and managed change approvals.
+
+
+
+INTERNSHIP
+.NET Developer
+Employer: Surya Informatics Ltd, India                                                                                                   May 2019 – Nov 2019
+   •   Developed RESTful Web APIs using C# and ASP.NET–style object-oriented design, supporting business data workflows.
+   •   Integrated and consumed REST APIs within React-based user interfaces for correct request/response handling, and error handling.
+   •   Gained hands-on exposure to containerized .NET application development using Docker Compose.
+   •   Collaborated with senior engineers to debug API issues, resolve data consistency problems, and improve application reliability.
+
+
+
+TECHNICAL SKILLS
+Programming & Frameworks: Java, Spring Boot, Spring JPA, REST APIs, C#, .NET, HTML, CSS, Python, React., Angular, Typescript
+Database: Oracle, DB2, Redis, MySQL, NoSQL, MongoDB, PostgreSQL.
+Event-Driven Systems: Kafka, ActiveMQ
+Testing & DevOps: CI/CD (Jenkins/GitHub Actions), LightSpeed, SVN, Jenkins, Jira Test Environment Setup, Mocking Frameworks, Cucumber, Gherkin, BDD
+scripting, Jasmine, Karma
+Containers & Orchestration: Docker, Kubernetes, OpenShift
+AI-Assisted Development: GitHub Copilot, Microsoft Copilot
+Cloud: PCF, AWS, AKS
+Methodologies: Agile, Waterfall, Test-driven development
+Monitoring Tools: Splunk, Grafana, Prometheus
+Operating systems: Windows, MacOS, Linux, Unix, Ubuntu.
+
+
+SELF-DEVELOPED PROJECTS -Honored by Cleveland State University
+Cloud Webpage Development | Jan 2022 – May 2022
+   •   Designed and developed a cloud-hosted web application to analyze user login activity from time log files. Technologies: Python, Flask, HTML,
+       Informatica PowerCenter, Talend, PyCharm
+Food Court Service Application | Aug 2021 – Dec 2021
+   •   Developed a full-stack web application for online food ordering and customer management. Technologies: Java, PHP, HTML, MySQL,
+Face Recognition – Biometrics | Jan 2021 – May 2021
+   •   Built a Python-based biometric recognition system using PCA, achieving 75.6% accuracy. Technologies: Python
+
+
+
+EDUCATION
+Bachelor’s Degree in Information Technology – Anna University (June 2016- May 2020)
+Master’s Degree in Computer Science- Cleveland State University (Jan 2021- May 2022)
+
+
+
+CERTIFICATIONS
+   •   Oracle Certified Associate: Java SE 8 Programmer
+
+
+
+               Renuka
+         Geethakrishnan OCA
+
+
+   •   Microsoft Certified: Azure Developer Associate
+
+
+
+               Renuka
+         Geethakrishnan Certifi
+

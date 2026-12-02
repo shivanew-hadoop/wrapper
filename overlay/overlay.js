@@ -68,14 +68,8 @@ function escapeAnswerHtml(value) {
   return String(value || '').replace(/[&<>]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]));
 }
 
-function normalizeCodeFencesForDisplay(text) {
-  return String(text || '')
-    .replace(/^""([a-zA-Z0-9_+#.-]+)\s*$/gm, '```$1')
-    .replace(/^""\s*$/gm, '```');
-}
-
 function cleanAnswerForHistory(text) {
-  return normalizeCodeFencesForDisplay(text)
+  return String(text || '')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/^\s*```[^\r\n`]*\s*$/gm, '')
     .replace(/^\s*```\s*$/gm, '')
@@ -90,7 +84,7 @@ function inlineAnswerMarkup(value) {
 }
 
 function richAnswerHtml(text) {
-  const clean = normalizeCodeFencesForDisplay(text)
+  const clean = String(text || '')
     .replace(/⟦(?:Resume|JD)\s*·\s*[^⟧]+⟧/g, '')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n');
