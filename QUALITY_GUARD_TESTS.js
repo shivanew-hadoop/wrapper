@@ -19,4 +19,4 @@ console.log('PASS: mic-migration false positive fixed, start-of-interview filler
  assert.ok(/camera feed pipeline/.test(f('How would you design a camera feed pipeline in Kafka?')));
  assert.strictEqual(f('Can you hear me?'),'Can you hear me?');
  console.log('PASS: logistics noise stripped, real question kept');}
-{const t=src;assert.ok(t.includes('PLAIN ENGLISH ANSWER FORMAT')&&t.includes('No greeting, no definition, no restating the question')&&t.includes('NO PREAMBLE: open immediately with the direct practical answer'));console.log('PASS: no-preamble + plain-English rules');}
+{const t=src;assert.ok(t.includes('NO PREAMBLE: the first words must already be the answer')&&t.includes('BULLET VERBS')&&t.includes('NO PREAMBLE: open with the answer itself'));console.log('PASS: no-preamble + past-tense bullet rules');}

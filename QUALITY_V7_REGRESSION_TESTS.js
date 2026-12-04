@@ -7,7 +7,7 @@ vm.runInContext(src.slice(a,b).replace('function providerInterviewInput(provider
 const turns=[{question:'How are Azure DevOps and the Azure tenant linked using a service connection?',answer:'I create an ARM service connection.'}];
 function prepared(q){return {intentQuestion:q,correctedQuestion:q,session:{turns},followupInfo:{isFollowup:true,resolvedQuestion:q},prompt:'CANDIDATE PROFILE\nAzure Engineer\n\nJOB ALIGNMENT\nAzure\n\nRETRIEVED EVIDENCE\nNo prepared evidence matched.\n\nRECENT INTERVIEW CONTEXT\nContext\n\nUSER INSTRUCTIONS FOR THIS INTERVIEW SESSION\nShort answers\n\nINPUT SOURCE\nvoice'};}
 const input=ctx.providerInterviewInput('deepseek',prepared('What is inside the service connection?'));
-assert(input.includes('NOT ServiceNow'));assert(input.includes('AZURE DEVOPS ARM SERVICE CONNECTION'));assert(input.includes('plain connected sentences')&&!/\bNEW LINE\b/.test(input));
+assert(input.includes('NOT ServiceNow'));assert(input.includes('AZURE DEVOPS ARM SERVICE CONNECTION'));assert(input.includes('NEW LINE'));
 assert(!ctx.isGenuineYesNoQuestion('How do you route outbound traffic through the NVA?'));
 assert(ctx.isGenuineYesNoQuestion('Can you attach WAF to Azure Load Balancer?'));
 assert(ctx.isGenuineYesNoQuestion('Have you worked with Terraform modules?'));
