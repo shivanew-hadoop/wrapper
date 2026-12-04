@@ -215,8 +215,9 @@ function buildTurnElement(turn) {
   meta.className = 'qaMeta';
   meta.textContent = formatTurnTime(turn.askedAt);
 
-  // Do not duplicate the interviewer prompt in the answer pane. The prompt remains
-  // in renderer memory only for end-session history/PDF persistence.
+  const question = document.createElement('div');
+  question.className = 'qaQuestion';
+  question.textContent = turn.question;
   const response = document.createElement('div');
   response.className = 'qaResponse';
   response.textContent = '';
@@ -225,7 +226,8 @@ function buildTurnElement(turn) {
   separator.className = 'qaSeparator';
   separator.textContent = '· · · · · · · · · · · ·';
 
-  wrap.append(meta, response, separator);
+  wrap.append(meta, question, response, separator);
+  turn.questionElement = question;
   turn.element = wrap;
   turn.responseElement = response;
   return wrap;
@@ -236,6 +238,7 @@ function startOrRefreshAnswerTurn({ requestId, question, auto=false, reuseAuto=f
   if (reuseAuto && activeAnswerTurn) {
     activeAnswerTurn.requestId = requestId;
     activeAnswerTurn.question = cleanQuestion;
+    if(activeAnswerTurn.questionElement)activeAnswerTurn.questionElement.textContent=cleanQuestion;
     activeAnswerTurn.answeredAt = null;
     activeAnswerTurn.auto = !!auto;
     if (reuseAuto) {
@@ -884,6 +887,11 @@ window.electronAPI.onLLMStream(msg => {
       renderPlainAnswer(msg.text||'No answer returned.');
     }
   } else if (msg.type === 'meta') {
+    if (msg.phase === 'question' && activeAnswerTurn && typeof msg.question==='string' && msg.question.trim()) {
+      activeAnswerTurn.question=msg.question.trim();
+      if(activeAnswerTurn.questionElement)activeAnswerTurn.questionElement.textContent=activeAnswerTurn.question;
+      ensureCurrentTurnReadingSlot(activeAnswerTurn);
+    }
     if (msg.phase === 'retrieval') {
       const bits = [];
       if (msg.retrievalMode) bits.push(msg.retrievalMode);
@@ -897,10 +905,11 @@ window.electronAPI.onLLMStream(msg => {
     } else if (msg.phase === 'format-retry') {
       modelLabel.textContent='completing required format…';
     } else if (msg.phase === 'complete' && msg.latency) {
-      const first = msg.latency.firstTokenMs;
+      const first = msg.latency.firstAnswerMs ?? msg.latency.firstTokenMs;
       modelLabel.textContent = `${msg.model || ''}${Number.isFinite(first) ? ` · first ${first}ms` : ''}`.trim();
     }
   } else if (msg.type === 'done') {
+    if(activeAnswerTurn&&typeof msg.question==='string'&&msg.question.trim()){activeAnswerTurn.question=msg.question.trim();if(activeAnswerTurn.questionElement)activeAnswerTurn.questionElement.textContent=activeAnswerTurn.question;}
     flushPendingAnswerDelta();
     // Do not rebuild or reformat an answer at completion. The exact text already
     // printed by the provider remains on screen and in this turn's transcript.
@@ -910,7 +919,7 @@ window.electronAPI.onLLMStream(msg => {
       activeAnswerTurn.answer = streamedAnswerText || activeAnswerTurn.answer;
     }
     if (msg.model) {
-      const first = msg.latency?.firstTokenMs;
+      const first = msg.latency?.firstAnswerMs ?? msg.latency?.firstTokenMs;
       modelLabel.textContent = `${msg.model}${Number.isFinite(first) ? ` · first ${first}ms` : ''}`;
     }
     if (activeAnswerTurn && activeAnswerTurn.requestId === msg.requestId) activeAnswerTurn.answeredAt = Date.now();

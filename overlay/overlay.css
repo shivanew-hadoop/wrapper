@@ -1159,3 +1159,6 @@ body { font-family: Arial, "Segoe UI", sans-serif; }
   padding: .55em .65em;
 }
 .qaResponse .answerCodeEditor code { white-space: inherit; overflow-wrap: anywhere; }
+
+/* Corrected interviewer question above the streamed answer; raw captions stay unchanged. */
+.qaQuestion { white-space: pre-wrap; overflow-wrap: anywhere; font-weight: 700; color: #7ee7ea; line-height: 1.4; margin: 3px 0 9px; }
