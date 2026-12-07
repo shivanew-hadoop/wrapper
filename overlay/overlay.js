@@ -63,6 +63,7 @@ let streamedAnswerText = '';
 let pendingRenderDelta = '';
 let renderFramePending = false;
 let lastSubmittedPrompt = null; // {text,inputSource} for explicit Re-answer
+let selectedAnswerProvider = '';
 
 function escapeAnswerHtml(value) {
   return String(value || '').replace(/[&<>]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]));
@@ -123,9 +124,22 @@ function richAnswerHtml(text) {
   return out.join('');
 }
 
+// Labels are presentation-only: no mutation to stored answers or prompts.
 function renderRichAnswer(target, text) {
   if (!target) return;
-  target.innerHTML = richAnswerHtml(text);
+  const labeled=target.dataset?.qaLabels==='true';
+  const displayText=labeled?String(text||'').replace(/^\s*(?:A|Answer):[ \t]*/i,''):text;
+  let html=richAnswerHtml(displayText);
+  if(labeled&&String(displayText||'').trim()){
+    html=html.startsWith('<div class="answerLine">')?html.replace('<div class="answerLine">','<div class="answerLine">A: '):'<div class="answerLine">A:</div>'+html;
+  }
+  target.innerHTML=html;
+}
+function showTurnQuestion(turn, corrected) {
+  if(!turn?.questionElement)return;
+  if(corrected){turn.question=String(corrected).trim();turn.awaitingQuestion=false;}
+  turn.questionElement.hidden=!!turn.awaitingQuestion;
+  turn.questionElement.textContent=turn.awaitingQuestion?'':(turn.qaLabels&&turn.question?`Q: ${turn.question}`:turn.question);
 }
 
 function flushPendingAnswerDelta() {
@@ -217,9 +231,11 @@ function buildTurnElement(turn) {
 
   const question = document.createElement('div');
   question.className = 'qaQuestion';
-  question.textContent = turn.question;
+  turn.questionElement=question;
+  showTurnQuestion(turn);
   const response = document.createElement('div');
   response.className = 'qaResponse';
+  if(turn.qaLabels)response.dataset.qaLabels='true';
   response.textContent = '';
 
   const separator = document.createElement('div');
@@ -233,12 +249,16 @@ function buildTurnElement(turn) {
   return wrap;
 }
 
-function startOrRefreshAnswerTurn({ requestId, question, auto=false, reuseAuto=false }) {
+function startOrRefreshAnswerTurn({ requestId, question, auto=false, reuseAuto=false, inputSource='' }) {
+  const qaLabels=selectedAnswerProvider==='deepseek';
+  const awaitingQuestion=qaLabels&&!/screen-capture/i.test(inputSource);
   const cleanQuestion = String(question || '').trim();
   if (reuseAuto && activeAnswerTurn) {
     activeAnswerTurn.requestId = requestId;
     activeAnswerTurn.question = cleanQuestion;
-    if(activeAnswerTurn.questionElement)activeAnswerTurn.questionElement.textContent=cleanQuestion;
+    activeAnswerTurn.awaitingQuestion=awaitingQuestion;
+    activeAnswerTurn.qaLabels=qaLabels;
+    showTurnQuestion(activeAnswerTurn);
     activeAnswerTurn.answeredAt = null;
     activeAnswerTurn.auto = !!auto;
     if (reuseAuto) {
@@ -253,6 +273,7 @@ function startOrRefreshAnswerTurn({ requestId, question, auto=false, reuseAuto=f
     id:`turn-${Date.now()}-${sessionTurns.length+1}`,
     requestId,
     question:cleanQuestion,
+    qaLabels,awaitingQuestion,
     answer:'',
     askedAt:Date.now(),
     answeredAt:null,
@@ -374,6 +395,7 @@ async function initializeSession() {
     return;
   }
   localStorage.setItem('licenseEmail', session.licenseEmail);
+  selectedAnswerProvider=String(session.contextMeta?.answerProvider||'');
   showJoin();
 }
 initializeSession();
@@ -662,7 +684,7 @@ function sendUtteranceToLLM({ auto = false, replacementText = '', typedText = ''
   renderFramePending = false;
   // Re-answer is intentionally a NEW chronological turn. The prior answer stays intact
   // and the regenerated answer streams below it exactly like a newly asked question.
-  startOrRefreshAnswerTurn({ requestId, question:text, auto, reuseAuto:reuseAutoTurn });
+  startOrRefreshAnswerTurn({ requestId, question:text, auto, reuseAuto:reuseAutoTurn, inputSource:source });
   if (!regenerate) lastSubmittedPrompt={text,inputSource:source};
   if (reanswerBtn) reanswerBtn.disabled=true;
   // Keep prior answers readable while the next request is being prepared. Re-answer
@@ -888,8 +910,7 @@ window.electronAPI.onLLMStream(msg => {
     }
   } else if (msg.type === 'meta') {
     if (msg.phase === 'question' && activeAnswerTurn && typeof msg.question==='string' && msg.question.trim()) {
-      activeAnswerTurn.question=msg.question.trim();
-      if(activeAnswerTurn.questionElement)activeAnswerTurn.questionElement.textContent=activeAnswerTurn.question;
+      showTurnQuestion(activeAnswerTurn,msg.question);
       ensureCurrentTurnReadingSlot(activeAnswerTurn);
     }
     if (msg.phase === 'retrieval') {
@@ -909,7 +930,7 @@ window.electronAPI.onLLMStream(msg => {
       modelLabel.textContent = `${msg.model || ''}${Number.isFinite(first) ? ` · first ${first}ms` : ''}`.trim();
     }
   } else if (msg.type === 'done') {
-    if(activeAnswerTurn&&typeof msg.question==='string'&&msg.question.trim()){activeAnswerTurn.question=msg.question.trim();if(activeAnswerTurn.questionElement)activeAnswerTurn.questionElement.textContent=activeAnswerTurn.question;}
+    if(activeAnswerTurn&&typeof msg.question==='string'&&msg.question.trim())showTurnQuestion(activeAnswerTurn,msg.question);
     flushPendingAnswerDelta();
     // Do not rebuild or reformat an answer at completion. The exact text already
     // printed by the provider remains on screen and in this turn's transcript.
