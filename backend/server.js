@@ -543,6 +543,68 @@ function deepseekRetainedQuestion(prepared) {
   return last&&last.status!=='failed'&&(last.questionReady??true)&&last.question&&!deepseekUnclearOrdinalFragment(last.question)?String(last.question).slice(0,2000):'';
 }
 const DEEPSEEK_PRESENTATION_RULE = `DELIVERY: Direct answer, decision or key comparison first. Then the execution-order implementation detail. Then, only if it earns its place, one short example. Secondary trade-offs last or omitted. Genuine yes/no questions open with Yes. / No. followed by the decisive fact in the same sentence. If the truth depends on a condition, state the condition instead of inventing a yes/no. Parallel comparisons use one short clause each (X allows …, whereas Y requires …). Never narrate the candidate's history unless the question is explicitly about employer, client, role, project, dates or education. Never say "from my CV", "listed on my resume", "documented in the CV", or "according to my CV" — the CV is silent evidence, not the spoken subject. For version questions, lead with the version numbers and the most useful feature; use CV-confirmed versions only for claimed past use, and recommend an established stable/LTS baseline otherwise. Do not guess precise latest release numbers.`;
+// DeepSeek tool-selection answers (CI/CD and delivery tools). Additive and gated: only questions that
+// compare or ask to choose between named tools use this layout. Every other question keeps the existing contract.
+function deepseekToolChoiceQuestion(value) {
+  const q=String(value||'').toLowerCase();
+  const named=new Set(q.match(/\b(?:jenkins|harness|azure devops|github actions|gitlab(?: ci)?|circleci|argo ?cd|teamcity|bamboo|spinnaker|tekton|octopus deploy|flux ?cd)\b/g)||[]);
+  if(named.size>=2)return true;
+  const select=/\b(?:why|when|which|should|would|do you)\b[^?.]{0,80}\b(?:use|using|choose|pick|prefer|introduce|adopt|need|go with|stay|switch|migrate)\b|\b(?:vs\.?|versus|compare|comparison|instead of|rather than|alternative|alternatives|over)\b/;
+  if(named.size===1&&select.test(q))return true;
+  return /\b(?:another|additional|extra|different|new|multiple|several)\s+(?:ci\s*\/?\s*cd|ci|cd|pipeline|deployment|release)\s+(?:tools?|platforms?|systems?)\b/.test(q);
+}
+const DEEPSEEK_TOOL_CHOICE_RULE = `TOOL-SELECTION FORMAT (applies ONLY to this answer; it overrides RULE 1 sentence cap and RULE 7 no-bullets, and nothing else). Keep the Question line first, then write the answer in exactly this layout:
+1) One crisp judgment sentence that opens the answer, such as the default tool I keep and when I would not introduce another.
+2) A blank line, then one short bullet per tool named in the question, each starting "- ToolName — ". Each bullet states when I use it, then the key trade-off, failure mode or cost of ownership I accept. Make the trade-off concrete and technical (upgrades, plugin drift, agent patching, controller capacity, delegates, approval audit trail, rollback model). Do not water down the specifics.
+3) A blank line, then one short principle sentence: a tool should cost less than the control it buys.
+STYLE: spoken interview tone. First person "I" wherever natural (I keep, I use, I choose, I own, I accept). Present tense for approach and current-state reasoning; past tense only for completed actions. Short, active sentences, no multi-clause run-ons, no repetition. Keep the "when not to use it" reasoning: if the team is small and the apps are simple, staying on the incumbent tool is the correct answer. 120 to 160 words in total.
+GROUNDING: Use only real, standard capabilities of each tool and facts supported by the question or CV. Present tense "I use / I keep" describes my approach, not delivered work. Never invent tools, features, metrics, clients or past projects, and do not add tools the question did not name (except the incumbent default if the question implies it).
+FORMAT EXAMPLE (layout and tone only; reuse its facts only if the same tools are asked about):
+I wouldn't introduce Jenkins, Azure DevOps or Harness while GitHub Actions meets the requirements.
+
+- GitHub Actions — I keep it where the repo lives, change volume is low and the team is small. I accept harder audit proof for promotion, approvals and rollback.
+- Jenkins — I use it for complex build dependencies, custom plugins or on-premises integration. Any tool or credential type is scriptable in a Jenkinsfile. I own upgrades, plugin drift and agent patching. A full controller disk stops everything.
+- Azure DevOps — I use it when delivery already runs on Boards, service connections and Entra ID. A pull request can't merge until the SonarQube gate and environment approval pass. Governance ships as a product feature.
+- Harness — I use it for enterprise deployments needing canary, blue-green and auto-rollback on health check failure. Delegates run on my clusters. Rollback is a property of the stage, not a script I maintain.
+
+A tool should cost less than the control it buys.`;
+// General structured layout for most technical DeepSeek answers. Gated: narrow facts, yes/no, intros,
+// CV-fact, coding, snippet, diagram, multi-question and dependent follow-up turns keep the existing contract.
+function deepseekStructuredAnswerQuestion(prepared) {
+  if(!prepared||prepared.responseType!=='spoken')return false;
+  const raw=String(prepared.rawQuestion||'');
+  const q=String(prepared.intentQuestion||raw).trim();
+  const all=`${raw} ${q}`.toLowerCase();
+  if(q.split(/\s+/).filter(Boolean).length<4)return false;
+  if(deepseekRetainedQuestion(prepared))return false;
+  // The shared dependent-speech test also matches full questions starting "how do you...", so only trust it for short fragments.
+  if(q.split(/\s+/).filter(Boolean).length<8&&(deepseekDependentSpeech(raw)||deepseekDependentSpeech(q)))return false;
+  if(isCodingQuestion(all)||isImplementationSnippetQuestion(all)||isDiagramQuestion(all)||wantsExpandedAnswer(all))return false;
+  if(/^(?:implementation-with-code|expanded-if-requested|introduction|short-fact-if-single-request|narrow-follow-up)$/.test(liveAnswerDepthHint(q)))return false;
+  if(/\b(?:introduce yourself|tell me about yourself|your (?:current |previous )?(?:employer|client|company|role|project|experience|team|name|location|education|degree|certification)|how many years|how long (?:have|did) you|when did you|where (?:do|did) you (?:work|live)|biggest challenge|have you (?:ever )?(?:worked|used|done)|did you (?:work|use))\b/.test(all))return false;
+  const yesNo=/^(?:(?:okay|ok|so|right|and|well)[, ]+)*(?:is|are|was|were|does|do|did|has|have|had)\b/.test(q.toLowerCase());
+  if(yesNo&&!/\b(?:vs\.?|versus|compare|difference|differences|when would|which|why|how)\b/.test(all))return false;
+  return true;
+}
+const DEEPSEEK_STRUCTURED_RULE = `STRUCTURED ANSWER FORMAT (applies ONLY to this answer; it overrides RULE 1 sentence cap and RULE 7 no-bullets, and nothing else). Keep the Question line first, then write the answer in exactly this layout:
+1) One crisp judgment sentence that opens the answer with the decision, definition or default approach.
+2) A blank line, then one short bullet per tool, option, component, step or failure mode that matters, each starting "- Name — ". Each bullet states when I use it or what it does, then the key trade-off, failure mode or cost I accept. Keep it concrete and technical (configuration, runtime behaviour, validation check). Do not water down the specifics.
+3) A blank line, then one short principle sentence that states the trade-off or rule of thumb behind the answer. For tool-choice questions: a tool should cost less than the control it buys.
+STYLE: spoken interview tone. First person "I" wherever natural (I keep, I use, I choose, I check, I accept). Present tense for approach and current-state reasoning; past tense only for completed actions the CV confirms. Short, active sentences, no multi-clause run-ons, no repetition. Include "when not to use it" reasoning where it applies. Target 120 to 160 words; use 3 to 5 bullets.
+GROUNDING: Use only real, standard capabilities and facts supported by the question or CV. Present tense "I use / I check" describes my approach, not delivered work. Never invent tools, features, metrics, clients or past projects.
+FORMAT EXAMPLE (layout and tone only; do not reuse its facts for other topics):
+I never let one bad message block the queue.
+
+- Retry — I retry transient failures with backoff and a fixed cap. I accept extra latency on that message.
+- Dead-letter queue — I move poison messages there after the last retry. I accept that someone must monitor and replay it.
+- Idempotency — I key every message by ID so a replay writes the same rows. I accept an extra lookup on each write.
+- Alerting — I alert on queue depth and dead-letter count. I accept tuning thresholds to avoid noise.
+
+Every retry I allow needs a safe replay behind it.`;
+function deepseekFormatRule(prepared,extra='') {
+  if(deepseekToolChoiceQuestion(`${prepared?.rawQuestion||''} ${prepared?.intentQuestion||''} ${extra}`))return DEEPSEEK_TOOL_CHOICE_RULE;
+  return deepseekStructuredAnswerQuestion(prepared)?DEEPSEEK_STRUCTURED_RULE:'';
+}
 // Detect dependent speech locally, without replacing the original transcript or adding a model call.
 function deepseekDependentSpeech(value) {
   const q=String(value||'').toLowerCase().replace(/[^a-z0-9@+#.\s]/g,' ').replace(/\s+/g,' ').trim();
@@ -608,7 +670,7 @@ function deepseekHistoryContext(prepared) {
   return {recentConversation:recent,earlierInterviewerQuestions:turns.slice(-10,-4).map(t=>String(t.question||'').slice(0,250)),latestSpeechAfterRepeatedPrefix,immediatelyPreviousInterviewerRequest:asRef(last),continuationAnchor:likelyContinuation?asRef(last):undefined,activeTopicAnchor:asRef(anchor),likelyDependentFollowup:likelyContinuation,codingTaskReference:codingReference&&taskAnchor?{question:taskAnchor.question,originalRequest:String(taskAnchor.raw||'').slice(0,3000),latestRelatedQuestion:latestCode.question,latestRelatedRaw:String(latestCode.raw||'').slice(0,1000),previousSolution:String(latestCode.answer||'').slice(0,needsCode?3500:900)}:undefined};
 }
 function liveInterviewInstructions(provider,prepared,text) {
-  if(deepseekUsesLiveContract(provider,prepared))return DEEPSEEK_SPOKEN_RULES+'\n'+DEEPSEEK_PRESENTATION_RULE+'\n'+DEEPSEEK_LIVE_CONTEXT_CONTRACT+(deepseekRetainedQuestion(prepared)?'\nThe latest speech is an incomplete ordinal fragment without a technical object. Reuse the immediately preceding corrected question verbatim; do not invent a new topic or a numbered taxonomy.':'');
+  if(deepseekUsesLiveContract(provider,prepared))return DEEPSEEK_SPOKEN_RULES+'\n'+DEEPSEEK_PRESENTATION_RULE+'\n'+DEEPSEEK_LIVE_CONTEXT_CONTRACT+(deepseekFormatRule(prepared)?'\n'+deepseekFormatRule(prepared):'')+(deepseekRetainedQuestion(prepared)?'\nThe latest speech is an incomplete ordinal fragment without a technical object. Reuse the immediately preceding corrected question verbatim; do not invent a new topic or a numbered taxonomy.':'');
 }
 function liveInterviewDuration(start,end,now=new Date()) {
   if(!start||!end)return '';
@@ -998,7 +1060,9 @@ function deepseekSpokenInput(prepared) {
   const antiRepeatBlock=priorExamples.length
     ? `RECENT ANSWERS ALREADY GIVEN (do NOT repeat these examples or phrasing unless directly asked):\n${priorExamples.map((e,i)=>`${i+1}. ${e}...`).join('\n')}\n\n`
     : '';
-  return `LATEST INTERVIEWER QUESTION (answer this and nothing else):\n${question}\n\nAPPLY THE DEEPSEEK LIVE ANSWER CONTRACT: answer-first, execution order, 5–6 sentences maximum, production-ready, one optional example, plain speech, no CV narration, no headings, no filler, no closing summary. If the question is a coding request, replace the sentence cap with one short approach line plus a complete commented fenced block.\n\n${antiRepeatBlock}RECENT INTERVIEWER CONTEXT (follow-up resolution only, never a second question to answer):\n${context||'(none)'}\n\nREFERENCE — CANDIDATE FACTS (silent evidence; speak about these ONLY if the question explicitly asks employer, client, role, project, dates, duration, education, certification or contact):\nCANDIDATE: ${prepared.session?.role||profile.targetRole||''}; years: ${prepared.session?.yearsExperience??'unknown'}\n${String(profile.candidateSummary||'').slice(0,850)}\n${cvBlock}\n\nREFERENCE — RESUME PROJECT EVIDENCE (do not narrate; use only if this exact project is asked about):\n${evidence}\n\nREFERENCE — RESUME TIMELINE (do not narrate; use only for explicit employer/client/date questions):\n${timeline}\n\nREFERENCE — CV-LISTED TOOLS (never deny familiarity with these; cite as "I have used X" only when the question is about skills):\n${listedTools}\n\nREFERENCE — TARGET JD CONTEXT (not past experience; never claim as delivered work):\n${jd}\n\nUSER SESSION INSTRUCTIONS (apply strictly):\n${preferences}`;
+  const formatRule=deepseekFormatRule(prepared,`${raw} ${question}`);
+  const toolChoiceLine=`${formatRule}\nAPPLY THE FORMAT ABOVE EXACTLY: judgment sentence, one bullet per tool, closing principle sentence, 120–160 words, no CV narration, no filler.`;
+  return `LATEST INTERVIEWER QUESTION (answer this and nothing else):\n${question}\n\n${formatRule?toolChoiceLine:'APPLY THE DEEPSEEK LIVE ANSWER CONTRACT: answer-first, execution order, 5–6 sentences maximum, production-ready, one optional example, plain speech, no CV narration, no headings, no filler, no closing summary.'} If the question is a coding request, replace the sentence cap with one short approach line plus a complete commented fenced block.\n\n${antiRepeatBlock}RECENT INTERVIEWER CONTEXT (follow-up resolution only, never a second question to answer):\n${context||'(none)'}\n\nREFERENCE — CANDIDATE FACTS (silent evidence; speak about these ONLY if the question explicitly asks employer, client, role, project, dates, duration, education, certification or contact):\nCANDIDATE: ${prepared.session?.role||profile.targetRole||''}; years: ${prepared.session?.yearsExperience??'unknown'}\n${String(profile.candidateSummary||'').slice(0,850)}\n${cvBlock}\n\nREFERENCE — RESUME PROJECT EVIDENCE (do not narrate; use only if this exact project is asked about):\n${evidence}\n\nREFERENCE — RESUME TIMELINE (do not narrate; use only for explicit employer/client/date questions):\n${timeline}\n\nREFERENCE — CV-LISTED TOOLS (never deny familiarity with these; cite as "I have used X" only when the question is about skills):\n${listedTools}\n\nREFERENCE — TARGET JD CONTEXT (not past experience; never claim as delivered work):\n${jd}\n\nUSER SESSION INSTRUCTIONS (apply strictly):\n${preferences}`;
 }
 function providerInterviewInput(provider,prepared) {
   const input=legacyProviderInterviewInput(provider,prepared);
