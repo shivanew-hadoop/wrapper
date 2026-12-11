@@ -891,6 +891,22 @@ Apply this principle to the actual domain, not these example technologies.
 
 Name technically compatible mechanisms and distinguish separate processing boundaries.
 
+Include concrete technical identifiers wherever relevant, such as framework classes, API functions, methods, interfaces, callbacks, configuration properties, commands, data structures, constants and design patterns.
+
+Integrate these identifiers naturally within bullet explanations, explaining their actual purpose and usage with minimum verbiage.
+
+Highlight exact technical identifiers using inline backticks for quick readability.
+
+Prioritize the most important implementation-specific identifiers. Do not merely name technologies or describe generic activities when concrete mechanisms can be provided.
+
+Where relevant, include actual method calls, essential parameters, configuration values or processing conditions rather than mentioning only the method or component name.
+
+Use only technically compatible identifiers relevant to the question. Never invent project-specific usage or overload the answer with unnecessary technical names.
+
+For example, in a Qt and OpenGL rendering solution, explain how QOpenGLWidget provides the rendering surface, initializeGL() initializes GPU resources, paintGL() handles rendering and glDrawArrays(GL_TRIANGLES, 0, vertexCount) draws the mesh.
+
+Apply this level of technical specificity to the actual domain, not these example technologies.
+
 Include only details relevant to the question. Do not force every implementation dimension into every answer.
 
 State a minimal assumption when an unspecified technical environment materially affects the answer.
