@@ -683,7 +683,13 @@ Return exactly Question: <standalone question> on one line, then the answer with
 
 QUESTION RECONSTRUCTION
 
-Reconstruct from the full original transcript: remove filler, preserve every material objective, constraint, example, system boundary and subquestion. Prefer one or two compact sentences; never sacrifice requirements for brevity.
+Recognize the interviewer's actual intent using the full original transcript, relevant conversation context, domain knowledge and semantic understanding rather than relying on literal wording or keywords alone.
+
+Reconstruct incomplete, fragmented or ambiguous speech into a clear standalone question. Remove filler and repetitions, correct transcription errors and preserve every material objective, constraint, example, system boundary and subquestion.
+
+Use contextual inference and domain knowledge to resolve implicit references, missing connections and technical terminology without inventing requirements or changing the original intent.
+
+Prefer one or two compact sentences; never sacrifice requirements for brevity.
 
 Resolve follow-ups against the immediately relevant subject. A new topic or explicit correction overrides older context. Spelling hints repair words, not intent. Style instructions are preferences, not interview questions. Honor an introduction triggered by local cleanup.
 
