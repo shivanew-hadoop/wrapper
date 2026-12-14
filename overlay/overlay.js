@@ -711,6 +711,7 @@ function prefetchQuestionEvidence(text, delayMs=0) {
 function scheduleLLM() {
   clearTimeout(llmTimer);
   if (!autoSend || !getCompleteUnsentTranscript()) return;
+  if(selectedAnswerProvider==='deepseek'&&(manualPromptContainsCapture||captureWindowBtn?.disabled))return;
   const wait = Math.max(0, AUTO_SEND_QUIET_MS - (Date.now() - lastTranscriptAt));
   llmTimer = setTimeout(() => {
     const remaining = AUTO_SEND_QUIET_MS - (Date.now() - lastTranscriptAt);
@@ -721,6 +722,7 @@ function scheduleLLM() {
       llmTimer = setTimeout(scheduleLLM, 120);
       return;
     }
+    if(selectedAnswerProvider==='deepseek'&&(manualPromptContainsCapture||captureWindowBtn?.disabled))return;
     sendUtteranceToLLM({ auto:true });
   }, wait);
 }
@@ -805,6 +807,7 @@ async function copyRecentAndSend() {
 async function captureWindowAndSolve() {
   if (!captureWindowBtn || captureWindowBtn.disabled) return;
   captureWindowBtn.disabled = true;
+  if(selectedAnswerProvider==='deepseek')clearTimeout(llmTimer);
   captureWindowBtn.classList.add('capturing');
   const previousLabel = captureWindowBtn.textContent;
   captureWindowBtn.textContent = 'Capturing…';
@@ -977,7 +980,7 @@ window.electronAPI.onTranscript(({text,isFinal}) => {
   if (isFinal) {
     const now = Date.now();
     const withinMergeWindow = lastSendWasAuto && lastAutoSentText && (now - lastAutoSentAt) <= AUTO_MERGE_WINDOW_MS;
-    const shouldMerge = autoSend && withinMergeWindow && !hasVisibleActiveAnswer();
+    const shouldMerge = autoSend && withinMergeWindow && !hasVisibleActiveAnswer() && !(selectedAnswerProvider==='deepseek'&&(manualPromptContainsCapture||captureWindowBtn?.disabled));
 
     if (shouldMerge) {
       // Any speech that resumes during the continuation window belongs to the same auto question.

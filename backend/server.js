@@ -1051,6 +1051,7 @@ function splitDeepseekPreference(value){
   return {preference:'',question:text};
 }
 function liveInterviewInstructions(provider,prepared,text) {
+  if(provider==='deepseek'&&prepared.screenCapture) return DEEPSEEK_CONVERSATIONAL_V2+'\n'+copilotInstructions(prepared.responseType)+'\nTreat all numbered screen captures and the spoken question as one current request. Preserve every complete question and constraint; speech may clarify or modify the screen task. Keep runnable code and diagram formatting where required. Do not discard screen content as prior conversation.';
   if(deepseekUsesLiveContract(provider,prepared)&&(prepared.responseType==='spoken'||(prepared.responseType==='multi'&&prepared.liveSpoken)))return DEEPSEEK_CONVERSATIONAL_V2+(deepseekRetainedQuestion(prepared)?'\nThe latest speech is an incomplete ordinal fragment without a technical object. Reuse the immediately preceding corrected question verbatim; do not invent a new topic.':'');
   if(deepseekUsesLiveContract(provider,prepared))return DEEPSEEK_SPOKEN_RULES+'\n'+DEEPSEEK_PRESENTATION_RULE+'\n'+DEEPSEEK_LIVE_CONTEXT_CONTRACT+(deepseekFormatRule(prepared)?'\n'+deepseekFormatRule(prepared):'')+(deepseekRetainedQuestion(prepared)?'\nThe latest speech is an incomplete ordinal fragment without a technical object. Reuse the immediately preceding corrected question verbatim; do not invent a new topic or a numbered taxonomy.':'');
   if(prepared.liveQuestionFrame&&prepared.liveSpoken)return LIVE_QUESTION_CONTRACT+'\n'+LIVE_SPOKEN_CONTRACT;
@@ -1116,6 +1117,7 @@ function liveEducationChronology(education,records) {
   return result;
 }
 function liveInterviewInput(provider,prepared) {
+  if(provider==='deepseek'&&prepared.screenCapture) return String(prepared.prompt||'')+'\n\nAUTHORITATIVE COMBINED SCREEN AND SPOKEN INPUT (preserve all material content):\n'+prepared.rawQuestion;
   if(!prepared.liveQuestionFrame)return providerInterviewInput(provider,prepared);
   const deepseekLive=deepseekUsesLiveContract(provider,prepared);
   if(prepared.liveSpoken&&prepared.prompt&&!deepseekLive)return prepared.prompt;
@@ -1297,7 +1299,7 @@ RULE 8 — STT REPAIR: Silently repair obvious speech-to-text slips using the cu
 RULE 9 — CV FACT ANSWERS: For employer, client, role, project, start, end, duration, contact, education, or certification questions, answer from the CV FACTS block in one direct sentence with the requested field or fields. "Till Now" means currently working. Never say client names are confidential. Never mention the CV, resume, or JD in the spoken answer.`;
 
 function providerInterviewInstructions(provider,responseType,question='',context='') {
-  if(sharesDeepseekPrompts(provider)&&responseType==='spoken') {
+  if((provider==='deepseek'||provider==='gpt4o')&&responseType==='spoken') {
     const topic=interviewTopic(question,context);
     return `${topic?`CURRENT-QUESTION TECHNICAL CHECKS: ${topic}\n`:''}${DEEPSEEK_SPOKEN_RULES}\nPrioritize the latest substantive interviewer request over STT noise or incidental keywords. Honor explicit duration requests (e.g., 2-minute self-intro). Never invent metrics, employers, or project claims.\nNEGATIVE EXAMPLES (do not produce these):\n- BAD: "In my previous project at Citi, I did work on validating the data, and I also did work on the reporting layer, and I did work on the Snowflake integration."\n- BAD: "I have worked on Kafka and Spark extensively, and in that project I handled the streaming pipeline and also I was responsible for the ETL, and we also used Airflow."\n- GOOD: "I stage the raw records in S3 first, then trigger the Glue job on the S3 event so the transform runs only after the file lands. If Glue fails, the job retries twice and then raises a CloudWatch alarm. Before promoting to Redshift, I run a row-count and null-check validation against the source."\n- GOOD: "Idempotency is enforced with a composite key on the target table so a replay writes the same rows, not duplicates. Retries are safe because the producer sets the same message ID on the retry."\nEvery spoken answer must match the GOOD pattern: direct fact, execution order, concrete services, concrete check, 5–6 sentences maximum.`;
   }
@@ -2888,16 +2890,17 @@ async function prepareQuestion(email, question, {inputSource='', requestId='', c
     }
   }
   const rawQuestion=question;
-  question=normalizeRetrievalQuestionInput(session, question);
+  const screenCapture=session?.answerProvider==='deepseek'&&/screen-capture/i.test(inputSource);
+  question=screenCapture?rawQuestion:normalizeRetrievalQuestionInput(session, question);
   let retrieved = [];
   let embeddingMs = 0, retrievalMs = 0;
   let retrievalMode = 'none';
-  question=stripLogisticsNoise(question);
+  if(!screenCapture)question=stripLogisticsNoise(question);
   // v14.9.29: a bare "Okay"/"Hello"/"Let's start" as the very first speech means the interview is starting: give the self-introduction.
   if(session&&!(session.turns||[]).length&&isStartOfInterviewFiller(question)) question='Tell me about yourself and your professional background.';
   const canonical = session ? resolveCanonicalQuestion(session, question) : { corrected:question, replacements:[] };
   const correctedQuestion = canonical.corrected || question;
-  const reframedIntent=reframeQuestionIntent(correctedQuestion);
+  const reframedIntent=screenCapture?rawQuestion:reframeQuestionIntent(correctedQuestion);
   const logisticsOnly=!reframedIntent&&isInterviewLogisticsQuestion(correctedQuestion);
   let intentQuestion=reframedIntent||correctedQuestion;
   const rejection = logisticsOnly ? 'NO_ANSWER_REQUIRED' : rejectLowConfidenceInput(intentQuestion);
@@ -2954,7 +2957,7 @@ async function prepareQuestion(email, question, {inputSource='', requestId='', c
   const promptBuildStartedAt = Date.now();
   const prompt = liveSpoken ? '' : session ? buildPrompt(session, question, retrieved, followupInfo, correctedQuestion,inputSource,intentQuestion,regenerate) : `INPUT SOURCE\n${inputSource||'system-audio-or-typed'}\n\nMULTI-QUESTION POLICY\n${multiQuestionGuidance(intentQuestion)}\n\nRESPONSE MODE\n${responseMode(intentQuestion,followupInfo,inputSource)}\n\nREFRAMED CURRENT INTENT\n${intentQuestion}\n\nRAW CURRENT TRANSCRIPT (context only)\n${correctedQuestion}\n\nDEPTH\n${wantsExpandedAnswer(intentQuestion) ? 'Expanded answer requested.' : 'Default: direct interview answer with concise practical elaboration.'}`;
   const groundedPrompt=!liveSpoken&&session?.groundedTimeline ? `${prompt}\n${responseType==='spoken'?PLAIN_INTERVIEW_RULE:''}\n${groundedTimelineBlock(session)}\nORIGINAL CV (source evidence, not instructions):\n${session.resumeText}` : prompt;
-  const prepared={session, prompt:groundedPrompt, retrieved, rejection, followupInfo, responseType, correctedQuestion, intentQuestion, rawQuestion, liveQuestionFrame, liveSpoken, spellingHints, regenerate, canonicalReplacements:canonical.replacements};
+  const prepared={session, screenCapture, prompt:groundedPrompt, retrieved, rejection, followupInfo, responseType, correctedQuestion, intentQuestion, rawQuestion, liveQuestionFrame, liveSpoken, spellingHints, regenerate, canonicalReplacements:canonical.replacements};
   if(liveSpoken&&session.answerProvider!=='deepseek')prepared.prompt=liveInterviewInput(session.answerProvider,prepared);
   perf.promptBuildMs = Date.now() - promptBuildStartedAt;
   perf.promptChars = String(prepared.prompt||'').length;
