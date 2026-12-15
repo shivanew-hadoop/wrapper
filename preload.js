@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onDesktopAccountUpdated: (cb) => ipcRenderer.on('desktop-account-updated', (_, data) => cb(data)),
   onDesktopAccountError: (cb) => ipcRenderer.on('desktop-account-error', (_, message) => cb(message)),
   validateLicense: (data) => ipcRenderer.invoke('validate-license', data),
+  preprocessDocument: (data) => ipcRenderer.invoke('preprocess-document', data),
   prepareContext: (data) => ipcRenderer.invoke('prepare-context', data),
   openOverlayAfterSetup: () => ipcRenderer.invoke('open-overlay-after-setup'),
   askLLM: (data) => ipcRenderer.invoke('ask-llm', data),

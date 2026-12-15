@@ -72,6 +72,7 @@ function saveSetupDefaults(payload) {
       resume:payload?.resume||null,
       jd:payload?.jd||null,
       userInstructions:String(payload?.userInstructions||''),
+      jdText:String(payload?.jdText||''),
       yearsExperience:payload?.yearsExperience,
       role:String(payload?.role||''),
       answerProvider:['openai','terra','luna','cerebras','deepseek','gpt4o'].includes(String(payload?.answerProvider||'openai'))?String(payload?.answerProvider||'openai'):'openai',
@@ -441,6 +442,17 @@ ipcMain.handle('validate-license', async (_, data) => {
   catch (err) { return { success: false, error: err.message || 'Could not connect to license server' }; }
 });
 
+ipcMain.handle('preprocess-document', async (_, payload) => {
+  try {
+    const email=String(payload?.licenseEmail||'').trim().toLowerCase();
+    const license=await validateLicenseWithBackend({licenseEmail:email});
+    if(!license.success)return license;
+    const res=await fetch(`${backendBase()}/preprocess-document`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,file:payload.file})});
+    const data=await res.json();
+    if(!res.ok||!data.ok)throw new Error(data.error||'Document processing failed');
+    return {success:true};
+  } catch(err){console.error('[Setup] Preprocess:',err);return {success:false,error:err.message};}
+});
 ipcMain.handle('prepare-context', async (_, payload) => {
   try {
     const email = String(payload?.licenseEmail || '').trim().toLowerCase();
@@ -453,6 +465,7 @@ ipcMain.handle('prepare-context', async (_, payload) => {
         resume: payload.resume || null,
         jd: payload.jd || null,
         userInstructions: String(payload.userInstructions || ''),
+        jdText: String(payload.jdText || ''),
         yearsExperience: payload.yearsExperience,
         role: String(payload.role || ''),
         answerProvider: ['openai','terra','luna','cerebras','deepseek','gpt4o'].includes(String(payload.answerProvider || 'openai')) ? String(payload.answerProvider || 'openai') : 'openai'

@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Topper Interview Setup</title>
+  <title>Topper Setup</title>
   <link rel="stylesheet" href="setup.css">
 </head>
 <body>
@@ -10,7 +10,7 @@
     <header>
       <div class="brand">TOPPER</div>
       <div>
-        <h1>Prepare interview context</h1>
+        <h1>Prepare context</h1>
         <p>Your resume is required. A job description is optional; when omitted, live answers use resume-only grounding.</p>
       </div>
     </header>
@@ -43,22 +43,22 @@
         <label>Target role <span>auto from CV first, then JD</span></label>
         <input id="role" type="text" placeholder="Auto from CV, then JD" disabled>
       </div>
-      <div class="field compact modelField">
+      <div class="field compact modelField" hidden style="display:none">
         <label>Live answer model</label>
         <select id="answerProvider" aria-label="Live answer model">
           <option value="openai">OpenAI · GPT-5.6 Sol Fast</option>
           <option value="terra">OpenAI · GPT-5.6 Terra Fast</option>
           <option value="luna">OpenAI · GPT-5.6 Luna Fast</option>
           <option value="cerebras">Cerebras · GPT-OSS 120B</option>
-          <option value="deepseek">DeepSeek · Chat</option>
+          <option value="deepseek" selected>DeepSeek · Chat</option>
           <option value="gpt4o">OpenAI · GPT-4o Chat</option>
         </select>
         <small>Choose Sol, Terra, Luna, Cerebras, DeepSeek, or GPT-4o for live answers. OpenAI remains available for embeddings and screen understanding.</small>
       </div>
       <div class="field full">
-        <label>User instructions <span>optional · applied throughout this interview session</span></label>
-        <textarea id="userInstructions" rows="5" placeholder="Examples: Use STAR for behavioral questions. Keep answers very short. Explain in simple interview language. Answer from my experience where the resume supports it."></textarea>
-        <small>These instructions control answer style/format for every question in this prepared session.</small>
+        <label>Job description <span>optional · paste text</span></label>
+        <textarea id="userInstructions" rows="5" placeholder="Paste the job description here."></textarea>
+        <small>Text is combined with any uploaded job description.</small>
       </div>
     </section>
 
@@ -67,14 +67,14 @@
         <strong>Live latency strategy</strong>
         <p>Documents are parsed, summarized and embedded now. During the interview only the spoken question is embedded, searched against in-memory vectors, then sent to the LLM with the top matching context.</p>
       </div>
-      <button id="prepareBtn" class="primary">Prepare Interview</button>
+      <button id="prepareBtn" class="primary">Prepare Context</button>
     </section>
 
     <div id="progress" class="progress hidden">
       <div class="spinner"></div>
       <div><strong id="progressTitle">Preparing context…</strong><div id="progressText">Parsing documents and creating embeddings.</div></div>
     </div>
-    <footer>Resume, optional JD, and your answer-format instructions are kept in backend memory for this runtime. Your portal account is validated before listening starts.</footer>
+    <footer>Resume, optional JD, and pasted JD text are kept in backend memory for this runtime. Your portal account is validated before listening starts.</footer>
   </main>
   <script src="setup.js"></script>
 </body>

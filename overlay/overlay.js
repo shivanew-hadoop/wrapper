@@ -48,7 +48,7 @@ const creditTimer = $('creditTimer');
 let creditSeconds = null;
 let creditTick = null;
 const creditWarnings = new Set();
-function renderCredits() { if(!Number.isFinite(creditSeconds))return; const s=Math.max(0,Math.ceil(creditSeconds));creditTimer.textContent=`Credits: ${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }
+function renderCredits() { const s=interviewStartedAt?Math.max(0,Math.floor((Date.now()-interviewStartedAt)/1000)):0;creditTimer.textContent=`Duration: ${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }
 function updateCredits(data) { if(!Number.isFinite(data?.remainingSeconds))return;creditSeconds=Math.max(0,data.remainingSeconds);renderCredits();clearInterval(creditTick);creditTick=setInterval(()=>{creditSeconds=Math.max(0,creditSeconds-1);renderCredits();},1000);for(const m of [30,10,5,1])if(creditSeconds<=m*60&&!creditWarnings.has(m)){creditWarnings.add(m);feedback(`${m} minute${m===1?'':'s'} of credits remaining.`,true);}if(data.status==='exhausted'){clearInterval(creditTick);feedback('Credits exhausted. Listening has stopped.',true);leaveBtn.classList.add('hidden');joinBtn.disabled=false;showJoin();} }
 
 let finalLines = []; // { text, sent } — one finalized speech segment per visible line
@@ -369,6 +369,7 @@ fontUp.onclick = () => { transcriptFont += 2; applyFontSize(); };
 applyFontSize();
 
 function showJoin() {
+  clearInterval(creditTick);
   joinPanel.classList.remove('hidden');
   livePanel.classList.add('hidden');
   leaveBtn.classList.add('hidden');
@@ -379,9 +380,11 @@ function showLive(msg) {
   leaveBtn.classList.remove('hidden');
   statusEl.textContent = msg;
 }
+function publicMessage(value){const s=String(value||'');if(/deepgram.*connected/i.test(s))return 'Listening · captions active';return s.replace(/(?:DEEPSEEK|OPENAI|CEREBRAS|DEEPGRAM)_API_KEY/gi,'service configuration').replace(/deepgram/gi,'speech recognition').replace(/deepseek|openai|cerebras|gpt[-\w.]+/gi,'LLM');}
 function feedback(message, isError=false) {
+  if(isError)console.error('[Overlay]',message);
   clearTimeout(feedbackTimer);
-  sendFeedback.textContent = message || '';
+  sendFeedback.textContent = publicMessage(message);
   sendFeedback.classList.toggle('errorText', !!isError);
   if (message) feedbackTimer = setTimeout(() => { sendFeedback.textContent=''; sendFeedback.classList.remove('errorText'); }, 2600);
 }
@@ -419,7 +422,7 @@ joinBtn.onclick = async () => {
   }
   if (!res.success) {
     joinBtn.disabled = false;
-    statusEl.textContent = res.error || 'Failed to start';
+    statusEl.textContent = publicMessage(res.error || 'Failed to start');
     feedback(res.error || 'License validation/start failed.', true);
     if (res.licenseRequired) {
       await window.electronAPI.stopAndReturnSetup();
@@ -456,7 +459,10 @@ async function applyCollapsed() {
 collapseBtn.onclick = async () => { collapsed = !collapsed; await applyCollapsed(); };
 setTimeout(applyCollapsed, 150);
 
+let transcriptFollow=true;
+transcriptEl.addEventListener('scroll',()=>{transcriptFollow=transcriptEl.scrollHeight-transcriptEl.clientHeight-transcriptEl.scrollTop<24;});
 function renderTranscript({ followLatest = true } = {}) {
+  const oldTop=transcriptEl.scrollTop; const shouldFollow=followLatest&&transcriptFollow;
   transcriptEl.innerHTML = '';
   if (!finalLines.length && !interimText) {
     const empty = document.createElement('div');
@@ -485,7 +491,8 @@ function renderTranscript({ followLatest = true } = {}) {
     pending.textContent = pendingText;
     transcriptEl.appendChild(pending);
   }
-  if (followLatest) requestAnimationFrame(() => { transcriptEl.scrollTop = transcriptEl.scrollHeight; });
+  if (shouldFollow) requestAnimationFrame(() => { if(transcriptFollow)transcriptEl.scrollTop = transcriptEl.scrollHeight; });
+  else transcriptEl.scrollTop=oldTop;
 }
 function markPendingTranscriptSent() {
   // Promote the visible interim tail into transcript history before clearing it.
@@ -921,16 +928,16 @@ window.electronAPI.onLLMStream(msg => {
       if (msg.retrievalMode) bits.push(msg.retrievalMode);
       if (Number.isFinite(msg.embeddingMs)) bits.push(`embed ${msg.embeddingMs}ms`);
       if (Number.isFinite(msg.retrievalMs)) bits.push(`search ${msg.retrievalMs}ms`);
-      modelLabel.textContent = bits.join(' · ') || msg.model || '';
+      modelLabel.textContent = bits.join(' · ') || 'LLM';
     } else if (msg.phase === 'hybrid-upgrade') {
-      modelLabel.textContent = msg.status === 'sol-finalizing' ? 'instant answer · upgrading to Sol…' : 'Cerebras instant · Sol quality running…';
+      modelLabel.textContent = 'Refining answer…';
     } else if (msg.phase === 'retry') {
       modelLabel.textContent = 'provider retry…';
     } else if (msg.phase === 'format-retry') {
       modelLabel.textContent='completing required format…';
     } else if (msg.phase === 'complete' && msg.latency) {
       const first = msg.latency.firstAnswerMs ?? msg.latency.firstTokenMs;
-      modelLabel.textContent = `${msg.model || ''}${Number.isFinite(first) ? ` · first ${first}ms` : ''}`.trim();
+      modelLabel.textContent = `LLM${Number.isFinite(first) ? ` · first ${first}ms` : ''}`.trim();
     }
   } else if (msg.type === 'done') {
     if(activeAnswerTurn&&typeof msg.question==='string'&&msg.question.trim())showTurnQuestion(activeAnswerTurn,msg.question);
@@ -944,14 +951,15 @@ window.electronAPI.onLLMStream(msg => {
     }
     if (msg.model) {
       const first = msg.latency?.firstAnswerMs ?? msg.latency?.firstTokenMs;
-      modelLabel.textContent = `${msg.model}${Number.isFinite(first) ? ` · first ${first}ms` : ''}`;
+      modelLabel.textContent = `LLM${Number.isFinite(first) ? ` · first ${first}ms` : ''}`;
     }
     if (activeAnswerTurn && activeAnswerTurn.requestId === msg.requestId) activeAnswerTurn.answeredAt = Date.now();
     ensureCurrentTurnReadingSlot(activeAnswerTurn);
     activeStreamRequestId = null;
     if (reanswerBtn) reanswerBtn.disabled=!lastSubmittedPrompt?.text;
   } else if (msg.type === 'error') {
-    const errorText = `LLM error: ${msg.error || 'Request failed'}`;
+    console.error('[LLM]',msg.error);
+    const errorText = `LLM error: ${publicMessage(msg.error || 'Request failed')}`;
     streamedAnswerText = errorText;
     if (activeAnswerTurn?.responseElement) {
       activeAnswerTurn.answer = errorText;
@@ -965,7 +973,7 @@ window.electronAPI.onLLMStream(msg => {
   }
 });
 
-window.electronAPI.onStatus(msg => statusEl.textContent = msg);
+window.electronAPI.onStatus(msg => {console.log('[Status]',msg);statusEl.textContent=publicMessage(msg);});
 window.electronAPI.onSpeechStart(() => { statusEl.textContent = 'Speech detected from Windows system audio...'; });
 window.electronAPI.onCredits(updateCredits);
 window.electronAPI.onTranscript(({text,isFinal}) => {

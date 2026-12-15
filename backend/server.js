@@ -2986,6 +2986,24 @@ app.post('/validate-license', (req, res) => {
   return res.status(result.ok ? 200 : 401).json(result);
 });
 
+// Cache only parsed source documents, scoped to the licensed account and content hash.
+const preparedDocuments = new Map();
+function cachedDocument(email, file) {
+  if (!file) return Promise.resolve('');
+  const key = email + ':' + require('crypto').createHash('sha256').update(JSON.stringify(file)).digest('hex');
+  const existing = preparedDocuments.get(key);
+  if (existing && Date.now()-existing.at < 15*60*1000) return existing.promise;
+  const promise = extractDocumentText(file);
+  preparedDocuments.set(key,{at:Date.now(),promise});
+  promise.catch(()=>{if(preparedDocuments.get(key)?.promise===promise)preparedDocuments.delete(key);});
+  while(preparedDocuments.size>64)preparedDocuments.delete(preparedDocuments.keys().next().value);
+  return promise;
+}
+app.post('/preprocess-document', async (req,res)=>{
+  const email=requireLicensedRequest(req,res); if(!email)return;
+  try { const text=await cachedDocument(email,req.body.file); return res.json({ok:true,characters:text.length}); }
+  catch(err){console.error('[RAG] Document preprocessing:',err);return res.status(400).json({ok:false,error:err.message});}
+});
 app.post('/prepare-context', async (req, res) => {
   const email = requireLicensedRequest(req, res); if (!email) return;
   const rawYears=req.body.yearsExperience;
@@ -3000,7 +3018,7 @@ app.post('/prepare-context', async (req, res) => {
   if (!req.body.resume) return res.status(400).json({ ok:false, error:'Resume is required' });
   const t0 = Date.now();
   try {
-    const [resumeText, jdFileText] = await Promise.all([extractDocumentText(req.body.resume), extractDocumentText(req.body.jd)]);
+    const [resumeText, jdFileText] = await Promise.all([cachedDocument(email,req.body.resume), cachedDocument(email,req.body.jd)]);
     // Current setup uses JD upload only. jdText remains accepted solely for backward compatibility.
     const jdText = normalizeText(`${jdFileText}\n${String(req.body.jdText || '')}`);
     const userInstructions=normalizeStructuredText(req.body.userInstructions||'').slice(0,5000);
