@@ -462,6 +462,7 @@ ipcMain.handle('prepare-context', async (_, payload) => {
       method:'POST', headers:{'content-type':'application/json'},
       body: JSON.stringify({
         email,
+        warmOnly: payload.warmOnly === true,
         resume: payload.resume || null,
         jd: payload.jd || null,
         userInstructions: String(payload.userInstructions || ''),
@@ -473,6 +474,7 @@ ipcMain.handle('prepare-context', async (_, payload) => {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) return { success:false, error:data.error || `Context preparation failed (${res.status})` };
+    if(payload.warmOnly === true)return {success:true,...data};
     global.currentLicenseEmail = email;
     global.contextPrepared = true;
     global.contextMeta = data;

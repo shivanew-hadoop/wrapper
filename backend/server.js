@@ -3004,6 +3004,7 @@ app.post('/preprocess-document', async (req,res)=>{
   try { const text=await cachedDocument(email,req.body.file); return res.json({ok:true,characters:text.length}); }
   catch(err){console.error('[RAG] Document preprocessing:',err);return res.status(400).json({ok:false,error:err.message});}
 });
+const preparedContexts = new Map();
 app.post('/prepare-context', async (req, res) => {
   const email = requireLicensedRequest(req, res); if (!email) return;
   const rawYears=req.body.yearsExperience;
@@ -3016,10 +3017,14 @@ app.post('/prepare-context', async (req, res) => {
   if((answerProvider==='openai'||answerProvider==='terra'||answerProvider==='luna'||answerProvider==='gpt4o')&&!OPENAI_API_KEY)return res.status(500).json({ok:false,error:'OPENAI_API_KEY missing on backend for selected model'});
   if (yearsExperience!==null && (!Number.isFinite(yearsExperience) || yearsExperience < 0 || yearsExperience > 60)) return res.status(400).json({ ok:false, error:'yearsExperience must be between 0 and 60 when provided' });
   if (!req.body.resume) return res.status(400).json({ ok:false, error:'Resume is required' });
-  const t0 = Date.now();
+  const key = email + ':' + require('crypto').createHash('sha256').update(JSON.stringify([req.body.resume,req.body.jd||null,req.body.jdText||'',req.body.userInstructions||'',yearsExperience,role,answerProvider])).digest('hex');
   try {
+    let entry=preparedContexts.get(key);
+    if(!entry || Date.now()-entry.at>30*60*1000){
+      const promise=(async()=>{
+  const t0 = Date.now();
     const [resumeText, jdFileText] = await Promise.all([cachedDocument(email,req.body.resume), cachedDocument(email,req.body.jd)]);
-    // Current setup uses JD upload only. jdText remains accepted solely for backward compatibility.
+    // Both uploaded and manually entered JD content are supported.
     const jdText = normalizeText(`${jdFileText}\n${String(req.body.jdText || '')}`);
     const userInstructions=normalizeStructuredText(req.body.userInstructions||'').slice(0,5000);
     const parseMs = Date.now() - t0;
@@ -3042,12 +3047,21 @@ app.post('/prepare-context', async (req, res) => {
     } // DeepSeek/Cerebras use local lexical retrieval; never bill OpenAI embeddings.
     const embeddingMs = Date.now() - embeddingStart;
 
-    interviewSessions.set(email, {
+    const session = {
       email, yearsExperience:resolvedYears, role:resolvedRole, answerProvider, userInstructions, profile:{...profile,yearsExperience:resolvedYears,targetRole:resolvedRole}, chunks, cvFacts, groundedTimeline, interviewVocabulary, resumeText, jdText, turns:[], preparedAt:Date.now(),
       stats:{ resumeChars:resumeText.length, jdChars:jdText.length, chunkCount:chunks.length, parseMs, summaryMs, embeddingMs }
-    });
+    };
     console.log(`[RAG] Prepared ${email}: ${chunks.length} chunks, ${cvFacts.employers.length} employers in ${Date.now()-t0}ms`);
-    return res.json({ ok:true, answerProvider, answerModel:answerProvider==='gpt4o'?GPT4O_MODEL:answerProvider==='deepseek'?DEEPSEEK_MODEL:(answerProvider==='cerebras'?CEREBRAS_MODEL:(answerProvider==='terra'?OPENAI_TERRA_MODEL:(answerProvider==='luna'?OPENAI_LUNA_MODEL:LLM_DEFAULT_MODEL))), chunkCount:chunks.length, profile:{ yearsExperience:resolvedYears, targetRole:resolvedRole, primarySkills:(profile.primarySkills || []).slice(0,12), jdProvided:!!jdText }, latency:{ parseMs, summaryMs, embeddingMs, totalMs:Date.now()-t0 } });
+    const result = { ok:true, answerProvider, answerModel:answerProvider==='gpt4o'?GPT4O_MODEL:answerProvider==='deepseek'?DEEPSEEK_MODEL:(answerProvider==='cerebras'?CEREBRAS_MODEL:(answerProvider==='terra'?OPENAI_TERRA_MODEL:(answerProvider==='luna'?OPENAI_LUNA_MODEL:LLM_DEFAULT_MODEL))), chunkCount:chunks.length, profile:{ yearsExperience:resolvedYears, targetRole:resolvedRole, primarySkills:(profile.primarySkills || []).slice(0,12), jdProvided:!!jdText }, latency:{ parseMs, summaryMs, embeddingMs, totalMs:Date.now()-t0 } };
+    return {session,result};
+      })();
+      entry={at:Date.now(),promise}; preparedContexts.set(key,entry);
+      promise.catch(()=>{if(preparedContexts.get(key)===entry)preparedContexts.delete(key);});
+      while(preparedContexts.size>32)preparedContexts.delete(preparedContexts.keys().next().value);
+    }
+    const {session,result}=await entry.promise;
+    if(!req.body.warmOnly)interviewSessions.set(email,{...JSON.parse(JSON.stringify(session)),turns:[],preparedAt:Date.now()});
+    return res.json(result);
   } catch (err) {
     console.error('[RAG] Prepare error:', err.message);
     return res.status(500).json({ ok:false, error:err.message || 'Context preparation failed' });
