@@ -924,11 +924,7 @@ window.electronAPI.onLLMStream(msg => {
       ensureCurrentTurnReadingSlot(activeAnswerTurn);
     }
     if (msg.phase === 'retrieval') {
-      const bits = [];
-      if (msg.retrievalMode) bits.push(msg.retrievalMode);
-      if (Number.isFinite(msg.embeddingMs)) bits.push(`embed ${msg.embeddingMs}ms`);
-      if (Number.isFinite(msg.retrievalMs)) bits.push(`search ${msg.retrievalMs}ms`);
-      modelLabel.textContent = bits.join(' · ') || 'LLM';
+      modelLabel.textContent = '';
     } else if (msg.phase === 'hybrid-upgrade') {
       modelLabel.textContent = 'Refining answer…';
     } else if (msg.phase === 'retry') {
@@ -936,8 +932,7 @@ window.electronAPI.onLLMStream(msg => {
     } else if (msg.phase === 'format-retry') {
       modelLabel.textContent='completing required format…';
     } else if (msg.phase === 'complete' && msg.latency) {
-      const first = msg.latency.firstAnswerMs ?? msg.latency.firstTokenMs;
-      modelLabel.textContent = `LLM${Number.isFinite(first) ? ` · first ${first}ms` : ''}`.trim();
+      modelLabel.textContent = '';
     }
   } else if (msg.type === 'done') {
     if(activeAnswerTurn&&typeof msg.question==='string'&&msg.question.trim())showTurnQuestion(activeAnswerTurn,msg.question);
@@ -949,10 +944,7 @@ window.electronAPI.onLLMStream(msg => {
     } else if (activeAnswerTurn) {
       activeAnswerTurn.answer = streamedAnswerText || activeAnswerTurn.answer;
     }
-    if (msg.model) {
-      const first = msg.latency?.firstAnswerMs ?? msg.latency?.firstTokenMs;
-      modelLabel.textContent = `LLM${Number.isFinite(first) ? ` · first ${first}ms` : ''}`;
-    }
+    modelLabel.textContent = '';
     if (activeAnswerTurn && activeAnswerTurn.requestId === msg.requestId) activeAnswerTurn.answeredAt = Date.now();
     ensureCurrentTurnReadingSlot(activeAnswerTurn);
     activeStreamRequestId = null;
