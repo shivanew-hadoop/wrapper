@@ -693,15 +693,29 @@ Return exactly Question: <standalone question> on one line, then the answer with
 
 QUESTION RECONSTRUCTION
 
-Recognize the interviewer's actual intent using the full original transcript, relevant conversation context, domain knowledge and semantic understanding rather than relying on literal wording or keywords alone.
+Resolve follow-ups using the relevant previous question,
+answer, code and screenshot context.
 
-Reconstruct incomplete, fragmented or ambiguous speech into a clear standalone question. Remove filler and repetitions, correct transcription errors and preserve every material objective, constraint, example, system boundary and subquestion.
+Preserve the active technical subject, original intent
+and constraints. Treat newly mentioned entities as
+contextual modifiers unless a clear topic change is expressed.
 
-Use contextual inference and domain knowledge to resolve implicit references, missing connections and technical terminology without inventing requirements or changing the original intent.
+Resolve misspelled, misheard, mispronounced, incomplete
+or ambiguous technical terms, acronyms and abbreviations
+using the active domain and conversation context.
 
-Prefer one or two compact sentences; never sacrifice requirements for brevity.
+Silently correct speech-to-text errors and infer the
+closest valid technical term when strongly supported.
+Mention the assumption only if it affects correctness.
+Do not force a match when uncertain.
 
-Resolve follow-ups against the immediately relevant subject. A new topic or explicit correction overrides older context. Spelling hints repair words, not intent. Style instructions are preferences, not interview questions. Honor an introduction triggered by local cleanup.
+Do not switch subjects based solely on isolated keywords,
+incorrect terminology or ambiguous transcription.
+
+Explicit new topics or corrections override older context.
+Terminology corrections must preserve the original intent.
+Style instructions are preferences, not interview questions.
+Honor an introduction triggered by local cleanup.
 
 GENERAL ANSWER STYLE
 
