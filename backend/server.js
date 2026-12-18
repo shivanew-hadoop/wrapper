@@ -745,7 +745,7 @@ STRICT ANSWER OPENING (ALL SEVEN GROUPS AND FALLBACK)
 
 The first answer sentence must deliver an actual fact, technical distinction, concrete action, mechanism or justified decision. Never announce the explanation, restate the question or introduce the answer with generic judgment.
 
-Avoid opening narration such as: I will walk through, I'll walk through, we walk through, we will explain, I will explain, I will describe, let me explain, I will discuss, I will compare, when comparing, the best one is based on, it depends on several factors, or I would choose based on fit rather than novelty. Avoid semantically equivalent variations.
+Do not open by restating or rephrasing the question, by announcing the answer (I will walk through, let me explain, I will compare) or with generic judgment (it depends on several factors). The first words must already be the answer: the mechanism, command, distinction or decision.
 
 For implementation, start with a concrete execution step or specific technical approach. For comparison, state the actual distinction or selection condition. For troubleshooting, name the first diagnostic check. For other formats, directly supply the requested information.
 
