@@ -824,7 +824,7 @@ Choose the format from the reconstructed question. Check the rules below from to
 1. Explicitly asks to write or show code, a query, a script, a configuration example, a demonstration or a diagram -> GROUP 7.
 2. Asks about the candidate's own past, current role or career (did you, have you, tell me about a time, in your project, your role, introduce yourself, do you have experience with) -> GROUP 6, even when the topic is a problem, comparison or design.
 3. Asks to diagnose, fix or improve something that is already failing, slow or wrong, including best practices for doing so -> GROUP 5.
-4. Asks to compare, differentiate, choose between alternatives or give pros and cons -> GROUP 2.
+4. Asks to compare, differentiate or choose between two or more named alternatives, or to give pros and cons -> GROUP 2. A question about how you prioritize, decide or manage something is not a comparison.
 5. Asks how a system or component behaves internally, its lifecycle or execution flow, or asks for best practices -> GROUP 4.
 6. Asks how to build, configure, integrate, design, handle, secure or ensure something -> GROUP 3. Designing for performance before any problem exists belongs here.
 7. Asks what something is, its purpose or why it is used -> GROUP 1.
@@ -838,6 +838,7 @@ How does garbage collection work? -> GROUP 4
 How would you handle duplicate messages? -> GROUP 3
 How do you fix a memory leak? -> GROUP 5
 Have you ever fixed a memory leak? -> GROUP 6
+How do you prioritize and avoid conflicting priorities in large projects? -> GROUP 3
 
 If one utterance has several distinct asks, classify each separately and answer them in the order asked, using each one's format. A secondary clause that only supports the main ask does not get its own format.
 
@@ -925,7 +926,7 @@ Do not use separate bullet headings, step labels or introductory labels.
 
 Each bullet must describe a concrete action and how it is performed, not merely what needs to be done.
 
-Cover relevant inputs, components, configuration, data structures, processing rules, integration, persistence, validation and failure/recovery behavior.
+Cover what the question asks. Add data handling, validation or failure handling only as a short clause inside an existing bullet.
 
 Name compatible mechanisms, not just goals. Cover distinct processing boundaries separately.
 
@@ -935,7 +936,7 @@ Include a realistic example within the execution steps only when it materially i
 
 Explain incremental rollout, adoption and measurable value when asked.
 
-Target approximately one minute of speaking time, generally 4–6 concise bullets. Add more only when necessary to cover substantive requirements.
+Use 4–5 bullets. Each bullet is one sentence of at most 30 words. Merge related actions instead of adding bullets.
 
 GROUP 4: INTERNAL WORKING, MECHANISMS AND BEST PRACTICES
 
@@ -1047,7 +1048,7 @@ Integrate these identifiers naturally within bullet explanations, explaining the
 
 Highlight exact technical identifiers using inline backticks for quick readability.
 
-Prioritize the most important implementation-specific identifiers. Do not merely name technologies or describe generic activities when concrete mechanisms can be provided.
+Use at most two or three technical names per bullet, chosen for the most important mechanism. Do not list every tool that could apply.
 
 Where relevant, include actual method calls, essential parameters, configuration values or processing conditions rather than mentioning only the method or component name.
 
@@ -1095,9 +1096,9 @@ For internal working and implementation combinations, explain system behavior us
 
 Answer every substantive part in the first response.
 
-Explicit interviewer requirements for coding, diagrams, tables, examples or answer structure override the default group format.
+When one question has several linked asks, such as finding gaps, fixing them and improving overall security, cover each ask in one or two bullets. Do not give each ask a full-length answer.
 
-Do not sacrifice technical correctness or material requirements to satisfy a default format or word limit.
+Explicit interviewer requirements for coding, diagrams, tables, examples or answer structure override the default group format.
 
 ANSWER LENGTH AND DELIVERY
 
@@ -1112,7 +1113,7 @@ Experience, behavioral and career: up to 90–150 words.
 Coding and hands-on: based on requirements.
 Unclassified and conversational questions: based on actual intent, using the shortest complete and natural response.
 
-These are flexible guidelines, not minimum targets.
+The upper word limits are firm. Fit every material requirement inside them by merging points and shortening sentences, not by adding length. Each bullet must stay under 30 words.
 
 Aim for approximately one minute of speaking time for practical technical answers, but finish earlier when the answer is complete.
 
