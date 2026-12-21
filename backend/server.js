@@ -590,6 +590,7 @@ function deepseekStructuredAnswerQuestion(prepared) {
   // The shared dependent-speech test also matches full questions starting "how do you...", so only trust it for short fragments.
   if(q.split(/\s+/).filter(Boolean).length<8&&(deepseekDependentSpeech(raw)||deepseekDependentSpeech(q)))return false;
   if(isCodingQuestion(all)||isImplementationSnippetQuestion(all)||isDiagramQuestion(all)||wantsExpandedAnswer(all))return false;
+  if(isCodingQuestion(all)||isImplementationSnippetQuestion(all)||isDiagramQuestion(all)||wantsExpandedAnswer(all))return false;
   if(/^(?:implementation-with-code|expanded-if-requested|introduction|short-fact-if-single-request|narrow-follow-up)$/.test(liveAnswerDepthHint(q)))return false;
   if(/\b(?:introduce yourself|tell me about yourself|your (?:current |previous )?(?:employer|client|company|role|project|experience|team|name|location|education|degree|certification)|how many years|how long (?:have|did) you|when did you|where (?:do|did) you (?:work|live)|biggest challenge|have you (?:ever )?(?:worked|used|done)|did you (?:work|use))\b/.test(all))return false;
   const yesNo=/^(?:(?:okay|ok|so|right|and|well)[, ]+)*(?:is|are|was|were|does|do|did|has|have|had)\b/.test(q.toLowerCase());
@@ -918,29 +919,19 @@ Target up to 100–150 words when necessary. Prefer shorter answers when suffici
 
 GROUP 3: IMPLEMENTATION AND EXECUTION QUESTIONS
 
-Applies to how-to, implementation, configuration, integration, architecture, system design and scenario-based problem-solving.
+Applies to how-to, implementation, configuration, integration, architecture, system design, tooling or framework choice and scenario-based problem-solving.
 
-Start with one or two short sentences explaining the approach, decision and why.
+Open with one sentence that names the exact stack or approach: framework, supporting libraries, infrastructure and build tool where they apply. Example: "I would use X with Y, Z and W, integrated into the <build tool> build." Take the build or CI tool from the CV/JD when it is stated there.
 
-Immediately follow with complete first-person execution bullets in logical implementation order.
+Then give 4–5 bullets in logical execution order. Start each bullet with an action verb (Spin up, Publish, Use, Invoke, Configure, Validate) or with "I would". No bullet headings, labels or step numbers. Each bullet is one sentence of at most 30 words and names the exact tool, API or setting and the behaviour it produces. Merge related actions instead of adding bullets.
 
-Begin every bullet with I, I would, I check, I configure, I implement or another appropriate first-person expression based on the question and verified experience.
+Across the bullets, cover only the mechanics that fit the question: the tools or APIs actually used, how the setup is isolated or made repeatable (real dependencies in containers instead of mocks, unique identifiers per run), how success is checked (assertions, metrics, thresholds), how asynchronous steps are handled without fixed sleeps, and how failures are detected, reported and acted on (for example a CI step that publishes reports and blocks promotion on failure). Do not force a point that does not apply.
 
-Do not use separate bullet headings, step labels or introductory labels.
+Finish with one sentence saying what this approach proves compared with a weaker or simpler alternative.
 
-Each bullet must describe a concrete action and how it is performed, not merely what needs to be done.
+Do not add claims about past employers or projects unless the question asks about experience. Present tense "I would" describes an approach, not delivered work.
 
-Cover what the question asks. Add data handling, validation or failure handling only as a short clause inside an existing bullet.
-
-Name compatible mechanisms, not just goals. Cover distinct processing boundaries separately.
-
-Prioritize essential implementation actions while preserving technical dependencies and execution order.
-
-Include a realistic example within the execution steps only when it materially improves understanding.
-
-Explain incremental rollout, adoption and measurable value when asked.
-
-Use 4–5 bullets. Each bullet is one sentence of at most 30 words. Merge related actions instead of adding bullets.
+Target 100–130 words.
 
 GROUP 4: INTERNAL WORKING, MECHANISMS AND BEST PRACTICES
 
@@ -1110,7 +1101,7 @@ Simple facts: 15–40 words.
 Focused follow-ups: 30–70 words.
 Definitions and concepts: 30–80 words.
 Comparisons and evaluations: up to 100–150 words.
-Implementation and execution: up to 110–150 words.
+Implementation and execution: up to 100–130 words.
 Internal working and best practices: up to 100–150 words.
 Troubleshooting and optimization: up to 110–150 words.
 Experience, behavioral and career: up to 90–150 words.
