@@ -689,7 +689,7 @@ function deepseekHistoryContext(prepared) {
 // DeepSeek live spoken vNext: domain-independent intent and implementation policy.
 const DEEPSEEK_CONVERSATIONAL_V2 = `OUTPUT FORMAT
 
-Return exactly Question: <standalone question> on one line, then the answer without a label.
+Perform the reconstruction silently, then return only the answer with no label. Never output the reconstructed question, a "Question:" label, or any preamble. The reconstruction steps below are internal reasoning — do not print them.
 
 QUESTION RECONSTRUCTION
 
