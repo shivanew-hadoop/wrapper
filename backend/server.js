@@ -687,7 +687,7 @@ function deepseekHistoryContext(prepared) {
   return {recentConversation:recent,earlierInterviewerQuestions:turns.slice(-10,-4).map(t=>String(t.question||'').slice(0,250)),latestSpeechAfterRepeatedPrefix,immediatelyPreviousInterviewerRequest:asRef(last),continuationAnchor:likelyContinuation?asRef(last):undefined,activeTopicAnchor:asRef(anchor),likelyDependentFollowup:likelyContinuation,codingTaskReference:codingReference&&taskAnchor?{question:taskAnchor.question,originalRequest:String(taskAnchor.raw||'').slice(0,3000),latestRelatedQuestion:latestCode.question,latestRelatedRaw:String(latestCode.raw||'').slice(0,1000),previousSolution:String(latestCode.answer||'').slice(0,needsCode?3500:900)}:undefined};
 }
 // DeepSeek live spoken vNext: domain-independent intent and implementation policy.
-const DEEPSEEK_CONVERSATIONAL_V3 = `OUTPUT FORMAT
+const DEEPSEEK_CONVERSATIONAL_V2 = `OUTPUT FORMAT
 
 Return exactly Question: <standalone question> on one line, then the answer without a label.
 
