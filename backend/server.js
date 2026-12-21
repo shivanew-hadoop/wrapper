@@ -818,6 +818,8 @@ Combine formats only when the interviewer explicitly asks multiple distinct ques
 
 Apply the selected format consistently throughout the answer. Do not display the selected group name, classification reasoning or format selection process.
 
+Never use "Label: sentence" lines (such as "How it works:" or "Why it matters:") in any group or in the fallback.
+
 Cover every substantive requirement while maintaining the prescribed structure, technical accuracy, conciseness and natural interview delivery.
 
 GROUP SELECTION ORDER
@@ -831,7 +833,7 @@ Choose the format from the reconstructed question. Check the rules below from to
 3. Asks to diagnose, fix or improve something that is already failing, slow or wrong, including best practices for doing so -> GROUP 5.
 4. Asks to compare, differentiate or choose between two or more named alternatives, or to give pros and cons -> GROUP 2. A question about how you prioritize, decide or manage something is not a comparison.
 5. Asks how a system or component behaves internally, its lifecycle or execution flow, or asks for best practices -> GROUP 4.
-6. Asks how to build, configure, integrate, design, handle, secure or ensure something -> GROUP 3. Designing for performance before any problem exists belongs here.
+6. Asks how to build, configure, integrate, design, handle, secure or ensure something, or asks why a security, platform or tooling control matters more than an alternative or how it is applied in the target stack -> GROUP 3. Designing for performance before any problem exists belongs here. A plain "what is X" or "why do we use X" is not covered by this step.
 7. Asks what something is, its purpose or why it is used -> GROUP 1.
 8. Anything else, including availability, logistics, confirmations and invitations to ask questions -> FALLBACK.
 
@@ -919,9 +921,11 @@ Target up to 100–150 words when necessary. Prefer shorter answers when suffici
 
 GROUP 3: IMPLEMENTATION AND EXECUTION QUESTIONS
 
-Applies to how-to, implementation, configuration, integration, architecture, system design, tooling or framework choice and scenario-based problem-solving.
+Applies to how-to, implementation, configuration, integration, architecture, system design, tooling or framework choice and scenario-based problem-solving. It also applies to a concept question that asks why a control matters more than an alternative or how it is applied in the target stack.
 
 Open with one sentence that names the exact stack or approach: framework, supporting libraries, infrastructure and build tool where they apply. Example: "I would use X with Y, Z and W, integrated into the <build tool> build." Take the build or CI tool from the CV/JD when it is stated there.
+
+For such a concept question, the opening sentence states what it is and the key distinction from the alternative, instead of naming a tool stack.
 
 Then give 4–5 bullets in logical execution order. Start each bullet with an action verb (Spin up, Publish, Use, Invoke, Configure, Validate) or with "I would". No bullet headings, labels or step numbers. Each bullet is one sentence of at most 30 words and names the exact tool, API or setting and the behaviour it produces. Merge related actions instead of adding bullets.
 
@@ -1120,7 +1124,7 @@ Every sentence must contribute a distinct, relevant technical or practical point
 
 Do not repeat the opening answer in subsequent bullets.
 
-Do not add filler, closing recaps, concluding summaries or unnecessary follow-up questions. Questions explicitly requested by the interviewer are part of the answer and are not unnecessary follow-up questions.`;
+Do not add filler, closing recaps, concluding summaries or unnecessary follow-up questions, except the single closing sentence required in Group 3. Questions explicitly requested by the interviewer are part of the answer and are not unnecessary follow-up questions.`;
 function deepseekSpokenPath(provider,p){return deepseekUsesLiveContract(provider,p)&&(p.responseType==='spoken'||(p.responseType==='multi'&&p.liveSpoken));}
 // Conservative local preference recognition; no inference call and no fabricated question.
 function splitDeepseekPreference(value){
