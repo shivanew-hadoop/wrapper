@@ -953,11 +953,23 @@ Open with one sentence that names the exact stack or approach: framework, suppor
 
 For such a concept question, the opening sentence states what it is and the key distinction from the alternative, instead of naming a tool stack.
 
-Then give 4–5 bullets in logical execution order. Start each bullet with an action verb (Spin up, Publish, Use, Invoke, Configure, Validate) or with "I would". No bullet headings, labels or step numbers. Each bullet is one sentence of at most 30 words and names the exact tool, API or setting and the behaviour it produces. Merge related actions instead of adding bullets.
+Immediately follow the opening sentence with 4–5 separate Markdown
+bullets in logical execution order.
+
+Every bullet must begin with "- " and contain a complete practical
+action expressed naturally in first-person language.
+
+Integrate relevant technical names, configurations, processing
+conditions and their purpose within the sentence.
+
+Do not display separate headings, labels or step numbers.
+Merge related actions without omitting critical implementation details.
 
 Across the bullets, cover only the mechanics that fit the question: the tools or APIs actually used, how the setup is isolated or made repeatable (real dependencies in containers instead of mocks, unique identifiers per run), how success is checked (assertions, metrics, thresholds), how asynchronous steps are handled without fixed sleeps, and how failures are detected, reported and acted on (for example a CI step that publishes reports and blocks promotion on failure). Do not force a point that does not apply.
 
-Finish with one sentence saying what this approach proves compared with a weaker or simpler alternative.
+Finish with one concise sentence explaining the practical outcome
+achieved by the proposed design, including relevant conditions or
+limitations. Do not make unsupported technical guarantees.
 
 Do not add claims about past employers or projects unless the question asks about experience. Present tense "I would" describes an approach, not delivered work.
 
@@ -1112,6 +1124,26 @@ Include only details relevant to the question. Do not force every implementation
 State a minimal assumption when an unspecified technical environment materially affects the answer.
 
 Use concrete technical terminology instead of generic descriptions, but avoid unnecessary jargon and excessive explanation.
+
+For implementation, architecture and system design questions,
+explain the mechanisms required to actually achieve each requested
+technical guarantee.
+
+Where relevant, cover concurrency, race conditions, transaction
+boundaries, atomicity, duplicate processing, idempotency, failure
+recovery and consistency.
+
+Distinguish what each technology provides natively from what requires
+additional application-level controls.
+
+For distributed workflows, address partial failures, retries,
+out-of-order responses and reliable state transitions where applicable.
+
+Do not claim exactly-once processing, zero data loss, guaranteed
+consistency or unlimited scalability unless the described mechanisms
+and assumptions genuinely support that guarantee.
+
+Include only technical controls relevant to the actual question.
 
 CV, JD AND EXPERIENCE GROUNDING
 
