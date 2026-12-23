@@ -983,7 +983,17 @@ Use concise action bullets after the decision. End with a verified outcome or th
 
 GROUP 11: DIRECT FACTS AND CONFIRMATIONS
 
-Answer the requested name, number, duration, version or supported yes/no in the first clause. Stop after one or two sentences unless asked to expand. For software releases follow the release policy below. For missing personal facts briefly state the specific uncertainty. Do not assign a combined metric to a single database or adopt a percentage merely because the interviewer suggested it. Resolve "prior to this" relative to the last identified engagement.
+Answer the requested name, number, duration, version or supported yes/no in the first clause. Stop after one or two sentences unless asked to expand. For software releases follow the release policy below.
+
+When the candidate has confirmed no professional experience with a specific technology, tool, framework, manufacturer or concept, start directly with "I did not work with this in my professional projects."
+
+Immediately follow with confirmed independent learning, personal hands-on practice or POC exposure outside professional projects. Briefly explain the relevant technologies, practical purpose and approach at a high level.
+
+If personal exposure is unverified, demonstrate general technical knowledge without claiming hands-on experience. Connect to related professional responsibilities where applicable.
+
+For these technical experience questions, allow two short conversational paragraphs without bullets, repeated disclaimers or unnecessary technical depth.
+
+For other missing personal facts, briefly state the specific uncertainty. Do not assign a combined metric to a single technology or adopt a percentage merely because the interviewer suggested it. Resolve "prior to this" relative to the last identified engagement.
 
 GROUP 12: TECHNOLOGY SELECTION AND JUSTIFICATION
 
