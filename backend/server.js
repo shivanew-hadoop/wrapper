@@ -788,8 +788,6 @@ Where the selected group calls for bullets, begin each on a new line with a lite
 
 If one utterance has several distinct asks, classify each separately and answer them in the order asked, using each one's format. A secondary clause that only supports the main ask does not get its own format.
 
-GROUP 1: DEFINITION AND CONCEPTUAL QUESTIONS
-
 GROUP 1: DEFINITION, PURPOSE AND CONCEPTUAL QUESTIONS
 
 Applies to definitions, terminology, concepts, keywords, features, principles, components, purpose, responsibilities and practical usage across all technologies, industries and professional domains.
@@ -872,8 +870,6 @@ Explain what I follow, how I apply it and why it matters in practice.
 Cover all relevant components or practices without forcing a fixed bullet count.
 
 Keep explanations concise and target approximately one minute when necessary.
-
-GROUP 4: IMPLEMENTATION AND CONFIGURATION
 
 GROUP 4: IMPLEMENTATION AND CONFIGURATION
 
