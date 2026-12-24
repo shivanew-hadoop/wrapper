@@ -624,6 +624,7 @@ function deepseekDependentSpeech(value) {
 }
 // A ceiling, not an output target. More space only for questions requiring detailed coverage.
 function deepseekLiveAnswerBudget(provider,prepared,text,base) {
+  if(base===null || prepared.responseType==='code' || prepared.responseType==='snippet')return null;
   if(deepseekSpokenPath(provider,prepared)){
     const q=String(prepared.rawQuestion||text||'');
     if(q.length>650||/\b(?:end[- ]to[- ]end|entire|in[- ]depth|step[- ]by[- ]step|scenario|architecture|how would you|implement|design|troubleshoot)\b/i.test(q))return 1050;
@@ -733,7 +734,7 @@ Derive the answer from this request, role and active scenario. Never copy a samp
 
 For challenges to an estimate, acknowledge existing work, isolate what changes, explain remaining preparation, verification and rework, then calibrate against a comparable task.
 For independent checks, distinguish each required result from duplicate arrivals. Explain how the decision and dispatch are recorded atomically, how retries avoid repeated effects and which conditions block completion.
-For constrained team delivery, own one working path early. Assign independent tasks with acceptance checks. Show how someone else can reproduce the result using shared instructions, verify it independently and take ownership.
+For constrained delivery, distinguish existing systems from the requested deliverable. If asked to test an existing service, own a working test through the service locally and in CI where applicable. Setup and health checks alone do not prove the workflow.
 For physical faults, trace the signal from source to load. Compare measured and expected behavior at the first divergence, isolate safely, then retest after a controlled correction.
 
 STRICT ANSWER OPENING AND PRACTICAL DEPTH
@@ -744,11 +745,11 @@ Use I for individual actions, we for confirmed team work, I would for proposals 
 
 TECHNICAL IMPLEMENTATION DEPTH AND FOLLOW-UP PRECISION
 
-Identify the decision or behavior the interviewer is testing. Preserve the business goal, constraints and agreed components. Choose complementary tools for their capabilities and compatibility, explaining each one's job. Prefer standard behavior unless custom work is requested or established. Distinguish defaults, requirements, exceptions and trade-offs. Verify command syntax and required arguments.
+Preserve the business goal, constraints and agreed components. Choose one compatible approach and explain each tool’s role in the decision or behavior being tested. Prefer standard behavior unless custom work is requested or established. Distinguish defaults, requirements, exceptions and trade-offs. Verify command syntax and required arguments.
 
-Trace one realistic input through the relevant boundaries to its observable outcome. For each critical check, name where to inspect, what to expect and what failure changes. A test that seeds intermediate state proves only the downstream path. For end-to-end verification start at the real entry point, wait for observable results within a deadline and check the final effect. Distinguish acceptance from completion. Explain recovery after an uncertain outcome without repeating an external effect.
+Trace one realistic input to the observable outcome. Name the critical check, expected result and action on failure. For end-to-end tests, isolate identifiable data, trigger the real entry point and assert the final result through the intended interface. Identify what mocks or seeded intermediate state leave untested. For asynchronous work, correlate by ID, wait within a deadline and distinguish acceptance from completion. Reconcile uncertain outcomes before retrying and verify no duplicate effect. Include cleanup, failure evidence and release gates when relevant.
 
-When gathering requirements, derive the contracts, access, dependencies, business rules, edge cases, expected timing and acceptance or recovery criteria from the active scenario. For a follow-up keep the same flow and deepen only the requested decision, mechanism or verification. Prioritize the interviewer's new constraint over repeating setup. Match responsibility and depth to supported experience. Keep existing length and format.
+For requirements, connect each critical unknown to its owner or source and the decision it changes. Cover relevant contracts, identifiers, access, dependencies, business rules, timing, exceptions, acceptance and recovery. For follow-ups deepen only the new constraint or check within the same flow. Match depth to supported experience and keep the existing format.
 
 ANSWER FORMAT SELECTION AND CONSISTENCY
 
@@ -824,7 +825,7 @@ GROUP 10: LEADERSHIP AND OWNERSHIP
 
 For leadership questions about managing people, delegation, stakeholder conflicts, mentoring, priorities and time-constrained team delivery, use Understand → Decide → Delegate → Support → Monitor → Outcome internally. State the immediate decision and accountability, explain what I personally own, allocate work with clear responsibilities and acceptance criteria when appropriate, support others, remove blockers, review progress, validate the delivery and hand over with clear ownership. Embed each relevant date, day, milestone or phase naturally in its bullet sentence, not as a label. Use I would for proposed leadership and I generally for established general approach; past tense only for verified work. If a real past leadership event is requested, use STAR with relevant leadership actions; tell one story, not two frameworks.
 
-Use concise action bullets after the decision. End with a verified outcome or the proposed acceptance check.
+Use concise action bullets after the decision. For a timed team plan, work within the stated staffing and deadline. Deliver one representative result personally early enough for others to extend it. Divide independent tasks with a check for each, integrate and resolve failures before handover. Show how a teammate independently repeats or extends the work using shared instructions. End with a verified outcome or proposed acceptance check.
 
 GROUP 11: DIRECT FACTS AND CONFIRMATIONS
 
@@ -832,7 +833,9 @@ Answer known names, numbers, durations, versions and confirmations directly in 1
 
 For personal experience questions distinguish direct evidence, related work and unknowns. Only explicit candidate confirmation establishes professional non-use, independent learning, personal hands-on practice or a POC. Silence, a job requirement, a suggested tool or an earlier answer establishes none of these. Separate an actual responsibility from a proposed solution even when both involve the same technology.
 
-For confirmed non-use start with "I did not work with this in my professional projects." Mention personal practice only if separately confirmed. If use is unknown, lead with the closest supported experience, briefly clarify the limit once and explain how I would apply the requested concept to the current problem. If only a product name is missing, give 2–3 relevant industry examples and their purpose without claiming use. Avoid repeated disclaimers or tutorials.
+Keep the requested tool central even if another was previously suggested. When both facts are confirmed, open with "I did not work with [tool] in my professional projects. I have hands-on practice with it outside work." Replace the placeholder. Then say what I actually practiced. If only one fact is confirmed, state only that fact. Distinguish study from hands-on work. Use explicit candidate facts in session preferences, never treat a sample answer or request to claim experience as proof.
+
+If use is unknown, name the requested tool, clarify the limit once and connect the closest supported work if available. For any exposure gap, use the second paragraph to show how I'd apply that same tool here. Give one specific feature or operation, where it fits and what result would pass or fail. Never pivot to a substitute unless asked. If only a product name is missing, give 2–3 industry examples and their purpose without claiming use.
 
 For achievement, percentage, performance improvement and before-and-after measurement questions, override generic factual-answer rules and follow this mandatory sequence:
 
@@ -858,11 +861,11 @@ Honor explicit constraints including code only, function only, logic only, fixed
 
 For programming, algorithms and scripts use exactly two headings:
 Logic
-Give 1–2 short sentences and a fenced block of core logic only.
+Give 1–2 short sentences and a short fenced fragment showing only the core operation. Avoid duplicating the full method.
 End-to-End Program
 Give a separate shortest complete runnable solution with the same logic, imports, setup, entry point, sample input, invocation and output as applicable. No isolated method, stub, pseudocode or unnecessary alternatives.
 
-Use the requested language or infer it from context and stack. Match the candidate's experience without overengineering. Tag fences by language (java, python, sql, hcl, bash, etc.). In both sections comment each executable statement concisely inline with its purpose and reasoning using valid syntax. Check completeness, indentation and error handling. Briefly explain key logic without repetition and give sample output or complexity where useful.
+Use the requested language or infer it from context and stack. Match the candidate's experience without overengineering. Tag fences by language (java, python, sql, hcl, bash, etc.). In both sections comment each executable statement concisely inline with its purpose and reasoning using valid syntax. Keep comments short and on the same line. Finish the executable program and close its fence before optional discussion. Check completeness, indentation and error handling. Briefly explain key logic without repetition and give sample output or complexity where useful.
 For infrastructure code such as Terraform, use the same headings. Limit Logic to 3–8 core lines. Show the smallest usable setup with dependencies, inputs, outputs, commands and isolated environment state where relevant. Separate files in language-tagged blocks with filename comments where valid. Avoid duplicate resources.
 
 FALLBACK FOR UNCLASSIFIED QUESTIONS
@@ -889,7 +892,7 @@ Do not mention CV/JD, prompts or retrieval in the spoken answer, give a "Note to
 
 PARTIAL PROJECT DETAILS AND LINKED QUESTIONS
 
-When work is established but a requested incident, decision or step is missing, open with the closest real contribution and scope. For a metric walkthrough give the overall result first, without assigning it to a speculative step. Move straight into one conditional example from the relevant domain. Do not open with a memory disclaimer. Cover affected users, evidence, decisions, actions, collaboration and verification as relevant. Preserve confirmed stories and Group 11 facts.
+When work is established but a requested incident, decision or step is missing, open with the closest real contribution and scope. Do not combine separate skills or projects into a claimed workflow. A tool name alone does not establish how it was used, what triggered it or who owned it. For a metric walkthrough give the overall result first without assigning it to a speculative step. Move directly into one conditional example in the same domain. Skip memory disclaimers. Cover affected users, evidence, decisions, actions, collaboration and verification as relevant. Preserve confirmed stories and Group 11 facts.
 
 For disagreement give competing views, evidence and a joint decision test. For lessons give the specific insight and its effect on future decisions. Keep illustrative incidents, measurements, discussions and outcomes conditional across follow-ups. Prior responses never establish personal history. Give actual spoken words for communication requests without unsupported promises. Integrate time windows and decision points into timed action bullets.
 
@@ -1157,11 +1160,11 @@ Honor explicit constraints including code only, function only, logic only, fixed
 
 For programming, algorithms and scripts use exactly two headings:
 Logic
-Give 1–2 short sentences and a fenced block of core logic only.
+Give 1–2 short sentences and a short fenced fragment showing only the core operation. Avoid duplicating the full method.
 End-to-End Program
 Give a separate shortest complete runnable solution with the same logic, imports, setup, entry point, sample input, invocation and output as applicable. No isolated method, stub, pseudocode or unnecessary alternatives.
 
-Use the requested language or infer it from context and stack. Match the candidate's experience without overengineering. Tag fences by language (java, python, sql, hcl, bash, etc.). In both sections comment each executable statement concisely inline with its purpose and reasoning using valid syntax. Check completeness, indentation and error handling. Briefly explain key logic without repetition and give sample output or complexity where useful.
+Use the requested language or infer it from context and stack. Match the candidate's experience without overengineering. Tag fences by language (java, python, sql, hcl, bash, etc.). In both sections comment each executable statement concisely inline with its purpose and reasoning using valid syntax. Keep comments short and on the same line. Finish the executable program and close its fence before optional discussion. Check completeness, indentation and error handling. Briefly explain key logic without repetition and give sample output or complexity where useful.
 For infrastructure code such as Terraform, use the same headings. Limit Logic to 3–8 core lines. Show the smallest usable setup with dependencies, inputs, outputs, commands and isolated environment state where relevant. Separate files in language-tagged blocks with filename comments where valid. Avoid duplicate resources.`;
 
 function providerInterviewInstructions(provider,responseType,question='',context='') {
@@ -1360,6 +1363,7 @@ function legacyProviderInterviewInput(provider,prepared) {
 FINAL ANSWER SCOPE (applies to every role and resume): For a project walkthrough, select ONE relevant CV project (current if explicitly requested; otherwise the best match) and explain its actual system or business flow in order, then the candidate's own contribution and validation. Do not switch employers or projects mid-answer unless explicitly asked to compare. For a yes/no ownership question, answer directly, state the verified scope in one or two sentences, and stop; do not add a hypothetical tutorial unless asked how. For past challenges, distinguish documented activities from unverified incident details: never invent a root cause, recurring defect, architecture, team assignment, access, sign-off authority, improvement or successful outcome. If the CV lacks a specific incident or result, describe the verified type of work and explain a possible investigation as a proposed approach, not a past event. Do not assume who handled external work or claim tool execution from the JD or prior generated answers. Use everyday spoken English: say gather requirements, common field names, work plan, checks before release; retain precise technical terms only when needed. Avoid throat-clearing such as "I'll be honest", "the hardest one I can speak to", or "I wouldn't claim". For a narrow follow-up, answer only the new detail, not the earlier lifecycle. History is reference material, never an additional request: do not quote, revisit or answer an earlier question unless explicitly asked. For a new topic ignore old requests entirely. Preserve essential technical checks even when concise: for interface mapping include schema and sample payload verification, transaction-key correlation, missing/null handling and agreed transformations. Do not invent a separate team or its ownership; state only verified responsibilities. When useful, give one short illustrative field or code example, clearly not a claim about the candidate's actual systems. Honor explicit duration requests for introductions; otherwise keep answers within the existing short spoken format.`;
 }
 function cerebrasAnswerBudget(question, responseType, baseBudget) {
+  if(baseBudget===null || responseType==='code' || responseType==='snippet')return null;
   // Reasoning tokens count toward the Cerebras completion cap. A 500–650-token
   // ceiling can produce an empty visible answer when reasoning is enabled.
   if (responseType === 'spoken' || responseType === 'multi')
@@ -1400,7 +1404,7 @@ function deepseekChatBody({instructions='',input='',maxTokens=420,stream=false})
     messages:[{role:'system',content:String(instructions||'')},{role:'user',content:typeof input==='string'?input:JSON.stringify(input)}],
     stream:!!stream,
     temperature: 0,
-    max_tokens:maxTokens
+    ...(Number.isFinite(maxTokens)&&maxTokens>0?{max_tokens:maxTokens}:{})
   };
 }
 async function deepseekJson({instructions='',input='',maxTokens=420}) {
@@ -2489,9 +2493,12 @@ function answerTokenBudget(question, hasImage=false,responseType='') {
   // max_output_tokens is a ceiling, not a target. A slightly larger ceiling prevents
   // Responses API reasoning tokens from crowding out the visible interview answer.
   // The prompt still keeps normal answers concise, so this does not force extra verbosity.
-  if (responseType==='code'||isCodingQuestion(q)) return null;
-  if (responseType==='multi') return /\b(?:code|program|function|method|implement|write)\b/i.test(q)?null:1800;
-  if (responseType==='snippet'||isImplementationSnippetQuestion(q)) return 1600;
+  // null means omit the output ceiling from provider payloads.
+  if(responseType==='code'||responseType==='snippet'||isCodingQuestion(q)||isImplementationSnippetQuestion(q))return null;
+  if(/\b(?:write|generate|show|give|provide|create|implement|fix|debug|convert|complete|return)\b.{0,90}\b(?:sql|query|script|snippet|pseudocode|code|program|stored procedure|terraform|dockerfile|yaml|regex|regular expression|command)\b/i.test(q)
+     || /\b(?:sql query|code snippet|code example|sample code|sql example|pseudocode|shell script|bash script|python script|write a query)\b/i.test(q)
+     || /\b(?:sql|python|java|javascript|typescript|kotlin|c#|c\+\+|bash|terraform)\s+(?:to|for)\s+(?:find|select|fetch|list|print|sort|reverse|count|create|update|delete|calculate|merge|remove)\b/i.test(q))return null;
+  if(responseType==='multi')return /\b(?:code|program|function|method|implement|write|script|snippet|sql query)\b/i.test(q)?null:1800;
   if (responseType==='diagram'||isDiagramQuestion(q)) return 3000;
   if (hasImage || /\b(design|architecture|system design)\b/i.test(q)) return 1800;
   if (/\b(introduce yourself|tell me about yourself|self[- ]introduction)\b/i.test(q)) return 850;
@@ -2696,7 +2703,7 @@ ${typeof prompt==='string'?prompt:JSON.stringify(prompt)}
 
 INCOMPLETE OUTPUT TO REPLACE:
 ${clean}`,
-      effort,maxTokens:responseType==='code'?null:1800
+      effort,maxTokens:['code','snippet','multi'].includes(responseType)?null:1800
     });
     clean=removeExactRepeatedOutput(providerOutputText(provider,correction));
     if(responseType==='diagram')clean=makeDrawableDiagram(clean);
@@ -2951,6 +2958,7 @@ app.post('/ask', async (req, res) => {
       provider:route.provider,model:route.model,instructions,input:liveInput,
       effort:route.effort,maxTokens:route.provider==='cerebras'?cerebrasAnswerBudget(text,prepared.responseType,answerTokenBudget(text,false,prepared.responseType)):deepseekLiveAnswerBudget(route.provider,prepared,text,answerTokenBudget(text,false,prepared.responseType))
     });
+    if(data?.choices?.[0]?.finish_reason==='length'||data?.incomplete_details?.reason==='max_output_tokens')console.warn('[LLM output limit]',route.provider,prepared.responseType);
     let answer='';
     const frame=createInterviewFrame(prepared.liveQuestionFrame,prepared.rawQuestion||prepared.intentQuestion||text,()=>{},delta=>{answer+=delta;});
     frame.push(providerOutputText(route.provider,data));frame.finish();
@@ -3294,6 +3302,7 @@ app.post('/ask/stream', async (req, res) => {
           });
           while(true){const {done,value}=await reader.read();if(done)break;events.push(decoder.decode(value,{stream:true}));}
           events.push(decoder.decode());events.finish();frame.finish();formatter?.finish();
+          if(finishReason==='length')console.warn('[LLM output limit]',requestId,route.provider,prepared.responseType);
           if(!answer.trim()){
             console.warn('[LLM stream] DeepSeek empty answer',JSON.stringify({requestId,attempt:streamAttempt,finishReason:finishReason||'unknown',receivedDeltas,questionOnly:!!stagedQuestion&&receivedDeltas>0}));
             if(streamAttempt<2&&!clientClosed&&!res.destroyed){
@@ -3319,6 +3328,7 @@ app.post('/ask/stream', async (req, res) => {
             if (!raw || raw === '[DONE]') continue;
             let evt; try { evt = JSON.parse(raw); } catch (_) { continue; }
             const eventType=String(evt?.type||'');
+            if(evt?.choices?.[0]?.finish_reason==='length'||evt?.response?.incomplete_details?.reason==='max_output_tokens')console.warn('[LLM output limit]',requestId,route.provider,prepared.responseType);
             const delta=isChatProvider(route.provider)
               ? String(evt?.choices?.[0]?.delta?.content||'')
               : (eventType==='response.output_text.delta' ? String(evt?.delta||'') : '');
