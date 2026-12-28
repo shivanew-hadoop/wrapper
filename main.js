@@ -15,6 +15,21 @@ else app.setAsDefaultProtocolClient('topper');
 
 const { startRemoteTranscriptStream, sendAudioChunk, stopRemoteTranscriptStream } = require('./transcriber/remoteDeepgram');
 
+function trustedFrame(event,windows){
+  return windows.some(w=>w&&!w.isDestroyed()&&w.webContents===event.sender&&event.senderFrame===w.webContents.mainFrame);
+}
+function localHandle(channel,fn){
+  ipcMain.handle(channel,(event,...args)=>{
+    if(!trustedFrame(event,[setupWindow,overlayWindow]))throw Error('Invalid window');
+    return fn(event,...args);
+  });
+}
+function localOn(channel,fn){
+  ipcMain.on(channel,(event,...args)=>{
+    const windows=channel.startsWith('system-audio-')?[captureWindow]:[overlayWindow,setupWindow];
+    if(trustedFrame(event,windows))fn(event,...args);
+  });
+}
 let overlayWindow = null;
 let overlayTopmostTimer = null;
 let publicCursorWindow = null;
@@ -61,10 +76,27 @@ function normalizeBackendHttpUrl(rawUrl) {
   return url;
 }
 
-function backendBase() { return normalizeBackendHttpUrl(readAppConfig().backendUrl); }
+function backendBase() {
+  const u=new URL(normalizeBackendHttpUrl(readAppConfig().backendUrl));
+  if(u.username||u.password||u.search||u.hash|| (u.protocol!=='https:' && (app.isPackaged||u.protocol!=='http:'||!['localhost','127.0.0.1'].includes(u.hostname)))) throw new Error('Configure a secure backend URL');
+  return u.href.replace(/\/+$/,'');
+}
+function interviewHeaders(){
+  if(!desktopAccessToken)throw new Error('Launch Topper from the customer portal.');
+  return {'content-type':'application/json',authorization:'Bearer '+desktopAccessToken,'x-topper-interview':usageSessionId||''};
+}
+app.on('web-contents-created',(_,contents)=>{
+  contents.setWindowOpenHandler(()=>({action:'deny'}));
+  contents.on('will-navigate',event=>event.preventDefault());
+  contents.on('will-attach-webview',event=>event.preventDefault());
+});
 
 function desktopSessionPath() { return path.join(app.getPath('userData'), 'desktop-session.bin'); }
-function setupDefaultsPath() { return path.join(app.getPath('userData'), 'setup-defaults.bin'); }
+function setupDefaultsPath() {
+  if(!desktopAccount?.email)throw new Error('Account required');
+  const owner=crypto.createHash('sha256').update(desktopAccount.email.toLowerCase()).digest('hex');
+  return path.join(app.getPath('userData'),'setup-'+owner+'.bin');
+}
 function saveSetupDefaults(payload) {
   try {
     if (!safeStorage.isEncryptionAvailable()) return;
@@ -97,17 +129,18 @@ function loadDesktopSession() {
 }
 async function desktopRequest(route, options={}) {
   const headers={'content-type':'application/json',...(desktopAccessToken?{authorization:`Bearer ${desktopAccessToken}`}:{}) ,...(options.headers||{})};
-  const res=await fetch(`${backendBase()}${route}`,{...options,headers});const data=await res.json().catch(()=>({}));
+  const res=await fetch(`${backendBase()}${route}`,{...options,headers,redirect:"error"});const data=await res.json().catch(()=>({}));
   if(!res.ok||!data.ok)throw new Error(data.error||`Desktop account request failed (${res.status})`);return data;
 }
 async function refreshDesktopAccount() {
-  if(!desktopAccessToken)return null;const data=await desktopRequest('/api/desktop/account');desktopAccount=data.account;global.currentLicenseEmail=desktopAccount.email;saveDesktopSession();return desktopAccount;
+  if(!desktopAccessToken)return null;const token=desktopAccessToken;const data=await desktopRequest('/api/desktop/account');if(token!==desktopAccessToken)return null;desktopAccount=data.account;global.currentLicenseEmail=desktopAccount.email;saveDesktopSession();return desktopAccount;
 }
 async function handleLaunchUrl(rawUrl) {
+  if(started||usageSessionId||overlayWindow&&!overlayWindow.isDestroyed()){sendStatus('End the current interview before launching again.');return;}
   let parsed;try{parsed=new URL(String(rawUrl||''));}catch(_){return;}
   if(parsed.protocol!=='topper:'||parsed.hostname!=='launch')return;
   const token=String(parsed.searchParams.get('token')||'');if(token.length<32||token.length>200)return;
-  try { const data=await desktopRequest('/api/desktop/exchange',{method:'POST',body:JSON.stringify({token,deviceId,appVersion:app.getVersion()})});desktopAccessToken=data.accessToken;desktopAccount=data.account;global.currentLicenseEmail=desktopAccount.email;saveDesktopSession();createSetupWindow();setupWindow?.webContents.send('desktop-account-updated',desktopAccount); }
+  try { const data=await desktopRequest('/api/desktop/exchange',{method:'POST',body:JSON.stringify({token,deviceId,appVersion:app.getVersion()})});if(started||usageSessionId||overlayWindow&&!overlayWindow.isDestroyed())return;global.contextPrepared=false;global.contextMeta=null;desktopAccessToken=data.accessToken;desktopAccount=data.account;global.currentLicenseEmail=desktopAccount.email;saveDesktopSession();if(setupWindow&&!setupWindow.isDestroyed())setupWindow.reload();else createSetupWindow(); }
   catch(err){createSetupWindow();setupWindow?.webContents.send('desktop-account-error',err.message||'Launch link is invalid or expired.');}
 }
 
@@ -115,7 +148,7 @@ function sendStatus(msg) {
   if (overlayWindow && !overlayWindow.isDestroyed()) overlayWindow.webContents.send('status', msg);
 }
 function sendCredits(data) { if (overlayWindow && !overlayWindow.isDestroyed()) overlayWindow.webContents.send('credits', data); }
-async function usageCall(route, body) { const r=await fetch(`${backendBase()}${route}`,{method:'POST',headers:{'content-type':'application/json',authorization:`Bearer ${desktopAccessToken}`},body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); return {...d,httpStatus:r.status}; }
+async function usageCall(route, body) { const r=await fetch(`${backendBase()}${route}`,{method:'POST',redirect:'error',headers:{'content-type':'application/json',authorization:`Bearer ${desktopAccessToken}`},body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); return {...d,httpStatus:r.status}; }
 function armCreditHardStop(remainingSeconds) { clearTimeout(creditHardStopTimer); if(Number.isFinite(remainingSeconds)) creditHardStopTimer=setTimeout(()=>hardStopCredits(),Math.max(0,remainingSeconds)*1000+500); }
 async function hardStopCredits() { if(!started)return; resetRuntimeFlags(); await stopSystemAudioCapture().catch(()=>{}); stopRemoteTranscriptStream(); await stopUsageSession(); sendCredits({remainingSeconds:0,status:'exhausted'}); sendStatus('Credits exhausted. Listening stopped.'); }
 async function stopUsageSession() { clearInterval(usageHeartbeatTimer);clearTimeout(creditHardStopTimer);usageHeartbeatTimer=null;creditHardStopTimer=null;if(usageSessionId){const id=usageSessionId;usageSessionId='';await usageCall('/api/usage/stop',{sessionId:id}).catch(()=>{});} }
@@ -129,15 +162,8 @@ function resetRuntimeFlags() {
 
 async function validateLicenseWithBackend({ licenseEmail }) {
   if(desktopAccessToken){try{const account=await refreshDesktopAccount();return {success:true,user:account};}catch(err){return {success:false,error:err.message};}}
-  const res = await fetch(`${backendBase()}/validate-license`, {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email: String(licenseEmail || '').trim().toLowerCase() })
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.ok) return { success: false, error: data.reason || data.error || `License check failed (${res.status})` };
-  return { success: true, validTill: data.user?.validTill, plan: data.user?.plan, user: data.user };
+  return {success:false,error:'Launch Topper from the portal to authenticate.'};
 }
-
 
 function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
@@ -276,7 +302,7 @@ function createSetupWindow() {
   setupWindow = new BrowserWindow({
     width: 900, height: 760, minWidth: 720, minHeight: 650,
     show: true, autoHideMenuBar: true, backgroundColor: '#0b0f17',
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox:true, nodeIntegration: false }
   });
   setupWindow.loadFile(path.join(__dirname, 'setup', 'index.html'));
   setupWindow.maximize();
@@ -301,7 +327,7 @@ function createOverlayWindow() {
   overlayWindow = new BrowserWindow({
     ...initialBounds, minWidth: 680, minHeight: 48,
     frame: false, transparent: true, thickFrame: true, hasShadow: true, alwaysOnTop: true, skipTaskbar: true, resizable: true, maximizable: true, minimizable: true, show: true,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox:true, nodeIntegration: false }
   });
   overlayWindow.setContentProtection(true);
   overlayWindow.loadFile(path.join(__dirname, 'overlay', 'index.html'));
@@ -366,7 +392,7 @@ async function startSystemAudioCapture() {
   if (captureWindow && !captureWindow.isDestroyed()) return;
   captureWindow = new BrowserWindow({
     show: false,
-    webPreferences: { preload: path.join(__dirname, 'system-audio', 'preload.js'), contextIsolation: true, nodeIntegration: false }
+    webPreferences: { preload: path.join(__dirname, 'system-audio', 'preload.js'), contextIsolation: true, sandbox:true, nodeIntegration: false }
   });
   await captureWindow.loadFile(path.join(__dirname, 'system-audio', 'capture.html'));
   captureWindow.webContents.send('capture-start');
@@ -400,10 +426,10 @@ function ensureRemoteSttStarted() {
   if (remoteSttStarted) return;
   remoteSttStarted = true;
   const email = global.currentLicenseEmail;
-  startRemoteTranscriptStream({ backendUrl: backendBase(), licenseEmail: email }, handleRemoteTranscriptPayload);
+  startRemoteTranscriptStream({ backendUrl: backendBase(), licenseEmail: email, headers:interviewHeaders() }, handleRemoteTranscriptPayload);
 }
 
-ipcMain.on('system-audio-chunk', (_event, bytes) => {
+localOn('system-audio-chunk', (_event, bytes) => {
   if (!started || transcriptLimitReached || !bytes) return;
   const pcmBuffer = Buffer.from(bytes);
   if (!pcmBuffer.length) return;
@@ -415,12 +441,15 @@ ipcMain.on('system-audio-chunk', (_event, bytes) => {
   sendAudioChunk(pcmBuffer);
 });
 
-ipcMain.on('system-audio-status', (_event, msg) => sendStatus(String(msg || '')));
-ipcMain.on('system-audio-error', (_event, msg) => sendStatus('System audio error: ' + String(msg || 'Unknown error')));
+localOn('system-audio-status', (_event, msg) => sendStatus(String(msg || '')));
+localOn('system-audio-error', (_event, msg) => sendStatus('System audio error: ' + String(msg || 'Unknown error')));
 
-ipcMain.handle('get-app-config', async () => readAppConfig());
-ipcMain.handle('get-setup-defaults', async () => ({ success:true, defaults:loadSetupDefaults() }));
-ipcMain.handle('clear-setup-default-field', async (_, field) => {
+localHandle('get-app-config', async () => readAppConfig());
+localHandle('get-setup-defaults',async()=>{
+  try {const account=await refreshDesktopAccount();return {success:!!account,defaults:account?loadSetupDefaults():null};}
+  catch{return {success:false,defaults:null};}
+});
+localHandle('clear-setup-default-field', async (_, field) => {
   try {
     if (!['resume','jd'].includes(String(field))) return {success:false,error:'Invalid setup field'};
     const current=loadSetupDefaults() || {};
@@ -429,37 +458,37 @@ ipcMain.handle('clear-setup-default-field', async (_, field) => {
     return {success:true};
   } catch (err) { return {success:false,error:err.message||'Could not remove saved file'}; }
 });
-ipcMain.handle('get-session-info', async () => ({
+localHandle('get-session-info', async () => ({
   licenseEmail: global.currentLicenseEmail || '',
   contextPrepared: !!global.contextPrepared,
   contextMeta: global.contextMeta || null,
 }));
-ipcMain.handle('get-desktop-account', async () => { try { const account=await refreshDesktopAccount();return account?{success:true,account}:{success:false,error:'Launch Topper from the customer portal first.'}; } catch(err) { return {success:false,error:err.message||'Account validation failed.'}; } });
-ipcMain.handle('open-customer-portal', () => shell.openExternal(`${backendBase()}/portal/`));
+localHandle('get-desktop-account', async () => { try { const account=await refreshDesktopAccount();return account?{success:true,account}:{success:false,error:'Launch Topper from the customer portal first.'}; } catch(err) { return {success:false,error:err.message||'Account validation failed.'}; } });
+localHandle('open-customer-portal', () => shell.openExternal(`${backendBase()}/portal/`));
 
-ipcMain.handle('validate-license', async (_, data) => {
+localHandle('validate-license', async (_, data) => {
   try { return await validateLicenseWithBackend(data || {}); }
   catch (err) { return { success: false, error: err.message || 'Could not connect to license server' }; }
 });
 
-ipcMain.handle('preprocess-document', async (_, payload) => {
+localHandle('preprocess-document', async (_, payload) => {
   try {
     const email=String(payload?.licenseEmail||'').trim().toLowerCase();
     const license=await validateLicenseWithBackend({licenseEmail:email});
     if(!license.success)return license;
-    const res=await fetch(`${backendBase()}/preprocess-document`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,file:payload.file})});
+    const res=await fetch(`${backendBase()}/preprocess-document`,{method:'POST',headers:interviewHeaders(),redirect:'error',body:JSON.stringify({email,file:payload.file})});
     const data=await res.json();
     if(!res.ok||!data.ok)throw new Error(data.error||'Document processing failed');
     return {success:true};
   } catch(err){console.error('[Setup] Preprocess:',err);return {success:false,error:err.message};}
 });
-ipcMain.handle('prepare-context', async (_, payload) => {
+localHandle('prepare-context', async (_, payload) => {
   try {
     const email = String(payload?.licenseEmail || '').trim().toLowerCase();
     const license = await validateLicenseWithBackend({ licenseEmail: email });
     if (!license.success) return { success:false, error:license.error };
     const res = await fetch(`${backendBase()}/prepare-context`, {
-      method:'POST', headers:{'content-type':'application/json'},
+      method:'POST', headers:interviewHeaders(),redirect:'error',
       body: JSON.stringify({
         email,
         warmOnly: payload.warmOnly === true,
@@ -490,7 +519,7 @@ ipcMain.handle('prepare-context', async (_, payload) => {
   }
 });
 
-ipcMain.handle('open-overlay-after-setup', async () => {
+localHandle('open-overlay-after-setup', async () => {
   if (!global.currentLicenseEmail || !global.contextPrepared) return { success:false, error:'Prepare context first.' };
   const license = await validateLicenseWithBackend({ licenseEmail: global.currentLicenseEmail }).catch(err => ({ success:false, error:err.message }));
   if (!license.success) return { success:false, error:license.error || 'License is not valid.' };
@@ -499,14 +528,14 @@ ipcMain.handle('open-overlay-after-setup', async () => {
   return { success:true };
 });
 
-ipcMain.handle('start-listening', async (_, { licenseEmail }) => {
+localHandle('start-listening', async (_, { licenseEmail }) => {
   if (started) return { success: true, started: true };
   try {
     const effectiveEmail = String(licenseEmail || global.currentLicenseEmail || '').trim().toLowerCase();
     const license = await validateLicenseWithBackend({ licenseEmail: effectiveEmail });
     if (!license.success) return { success: false, licenseRequired: true, error: license.error };
     global.currentLicenseEmail = effectiveEmail;
-    const usage = Number.isFinite(license.user?.remainingSeconds) ? await startUsageSession(effectiveEmail) : { remainingSeconds:null };
+    const usage = await startUsageSession(effectiveEmail);
     started = true;
     transcriptLimitReached = false;
     remoteSttStarted = false;
@@ -525,7 +554,7 @@ ipcMain.handle('start-listening', async (_, { licenseEmail }) => {
   }
 });
 
-ipcMain.handle('save-interview-transcript', async (_, payload) => {
+localHandle('save-interview-transcript', async (_, payload) => {
   try {
     const turns = Array.isArray(payload?.turns) ? payload.turns : [];
     if (!turns.length) return { success:true, skipped:true };
@@ -551,7 +580,7 @@ ipcMain.handle('save-interview-transcript', async (_, payload) => {
   }
 });
 
-ipcMain.handle('stop-listening', async () => {
+localHandle('stop-listening', async () => {
   resetRuntimeFlags();
   await stopSystemAudioCapture();
   stopRemoteTranscriptStream();
@@ -560,7 +589,7 @@ ipcMain.handle('stop-listening', async () => {
   return { success: true };
 });
 
-ipcMain.handle('stop-and-return-setup', async () => {
+localHandle('stop-and-return-setup', async () => {
   resetRuntimeFlags();
   for (const controller of activeLLMStreams.values()) controller.abort();
   activeLLMStreams.clear();
@@ -573,12 +602,12 @@ ipcMain.handle('stop-and-return-setup', async () => {
   return { success:true };
 });
 
-ipcMain.handle('ask-llm', async (_, { text, licenseEmail }) => {
+localHandle('ask-llm', async (_, { text, licenseEmail }) => {
   const prompt = String(text || '').trim();
   if (!prompt) return { success: false, error: 'Empty transcript' };
   try {
     const res = await fetch(`${backendBase()}/ask`, {
-      method: 'POST', headers: { 'content-type': 'application/json' },
+      method: 'POST', headers:interviewHeaders(),redirect:'error',
       body: JSON.stringify({ email: String(licenseEmail || global.currentLicenseEmail || '').trim().toLowerCase(), text: prompt })
     });
     const data = await res.json().catch(() => ({}));
@@ -587,26 +616,26 @@ ipcMain.handle('ask-llm', async (_, { text, licenseEmail }) => {
   } catch (err) { return { success: false, error: err.message || 'LLM request failed' }; }
 });
 
-ipcMain.on('cancel-llm-stream', (_event, requestId) => {
+localOn('cancel-llm-stream', (_event, requestId) => {
   const controller = activeLLMStreams.get(String(requestId || ''));
   if (controller) controller.abort();
 });
 
 
-ipcMain.on('prefetch-llm-query', async (_event, payload) => {
+localOn('prefetch-llm-query', async (_event, payload) => {
   try {
     const text = String(payload?.text || '').trim();
     const email = String(payload?.licenseEmail || global.currentLicenseEmail || '').trim().toLowerCase();
     if (!text || !email) return;
     await fetch(`${backendBase()}/prefetch-query`, {
       method:'POST',
-      headers:{'content-type':'application/json'},
+      headers:interviewHeaders(),redirect:'error',
       body:JSON.stringify({email,text})
     });
   } catch (_) { /* best-effort latency warmup only */ }
 });
 
-ipcMain.on('ask-llm-stream', async (event, payload) => {
+localOn('ask-llm-stream', async (event, payload) => {
   const requestId = String(payload?.requestId || Date.now());
   const prompt = String(payload?.text || '').trim();
   const imageDataUrl = String(payload?.imageDataUrl || '').trim();
@@ -625,7 +654,7 @@ ipcMain.on('ask-llm-stream', async (event, payload) => {
   try {
     const res = await fetch(`${backendBase()}/ask/stream`, {
       method:'POST', signal:controller.signal,
-      headers:{'content-type':'application/json'},
+      headers:interviewHeaders(),redirect:'error',
       body:JSON.stringify({ email, text:prompt, imageDataUrl, captureSource, inputSource, requestId, clientSentAt, regenerate })
     });
     if (!res.ok) {
@@ -669,28 +698,28 @@ ipcMain.on('ask-llm-stream', async (event, payload) => {
 });
 
 
-ipcMain.handle('capture-current-window', async () => {
+localHandle('capture-current-window', async () => {
   try { return await captureCurrentScreen(); }
   catch (err) { return { success:false, error:err.message || 'Screen capture failed' }; }
 });
 
-ipcMain.handle('extract-screen-text', async (_, payload) => {
+localHandle('extract-screen-text', async (_, payload) => {
   try {
-    const res = await fetch(`${backendBase()}/extract-screen-text`, { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({ email:String(payload?.licenseEmail || global.currentLicenseEmail || '').trim().toLowerCase(), imageDataUrl:String(payload?.imageDataUrl || ''), captureSource:String(payload?.captureSource || '') }) });
+    const res = await fetch(`${backendBase()}/extract-screen-text`, { method:'POST', headers:interviewHeaders(),redirect:'error', body:JSON.stringify({ email:String(payload?.licenseEmail || global.currentLicenseEmail || '').trim().toLowerCase(), imageDataUrl:String(payload?.imageDataUrl || ''), captureSource:String(payload?.captureSource || '') }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) return { success:false, error:data.error || `Screen text extraction failed (${res.status})` };
     return {success:true,text:data.text||'',taskType:String(data.taskType||'other').toLowerCase(),captureMs:data.captureMs||0};
   } catch (err) { return { success:false, error:err.message || 'Screen text extraction failed' }; }
 });
 
-ipcMain.handle('copy-to-clipboard', async (_, text) => {
+localHandle('copy-to-clipboard', async (_, text) => {
   const value = String(text || '');
   if (!value.trim()) return { success: false, error: 'Nothing to copy.' };
   clipboard.writeText(value);
   return { success: true };
 });
 
-ipcMain.handle('close-overlay', async () => {
+localHandle('close-overlay', async () => {
   resetRuntimeFlags();
   for (const controller of activeLLMStreams.values()) controller.abort();
   activeLLMStreams.clear();
@@ -701,7 +730,7 @@ ipcMain.handle('close-overlay', async () => {
   return { success: true };
 });
 
-ipcMain.handle('overlay-set-collapsed', async (_, collapsed) => {
+localHandle('overlay-set-collapsed', async (_, collapsed) => {
   if (!overlayWindow || overlayWindow.isDestroyed()) return true;
   const b = overlayWindow.getBounds();
   if (collapsed && !overlayCollapsed && b.height >= 430) expandedOverlayBounds = b;
@@ -714,7 +743,7 @@ ipcMain.handle('overlay-set-collapsed', async (_, collapsed) => {
   return true;
 });
 
-ipcMain.handle('overlay-resize-transcript', async (_, delta) => {
+localHandle('overlay-resize-transcript', async (_, delta) => {
   if (!overlayWindow || overlayWindow.isDestroyed() || overlayCollapsed) return 0;
   const requested = Math.trunc(Number(delta) || 0);
   if (!requested) return 0;
@@ -739,8 +768,8 @@ app.whenReady().then(async () => {
   loadDesktopSession();
   await loadSystemCursorVisual();
   configureSystemAudioCapture();
-  createSetupWindow();
   if(pendingLaunchUrl)await handleLaunchUrl(pendingLaunchUrl);
+  if(!setupWindow)createSetupWindow();
   globalShortcut.register('CommandOrControl+Shift+T', () => {
     if (!overlayWindow) return;
     overlayWindow.isVisible() ? overlayWindow.hide() : overlayWindow.show();

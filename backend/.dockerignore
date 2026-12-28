@@ -3,3 +3,12 @@ data
 .env
 users.json
 *.log
+
+.env*
+**/.env*
+*.db*
+**/*.db*
+*.sqlite*
+*.pem
+*.key
+.git

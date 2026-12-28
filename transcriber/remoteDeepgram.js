@@ -9,6 +9,7 @@ let bufferedChunks = [];
 let heartbeatTimer = null;
 let reconnectTimer = null;
 let currentUrl = '';
+let audioHeaders;
 let manuallyStopped = false;
 let reconnectAttempt = 0;
 let permanentClose = false;
@@ -81,7 +82,7 @@ function connectSocket(url, isReconnect = false) {
   if (isSocketActive()) return;
 
   opened = false;
-  socket = new WebSocket(url);
+  socket = new WebSocket(url,{headers:audioHeaders,followRedirects:false,maxPayload:1024*1024});
 
   socket.on('open', () => {
     opened = true;
@@ -162,7 +163,7 @@ function connectSocket(url, isReconnect = false) {
   });
 }
 
-function startRemoteTranscriptStream({ backendUrl, licenseEmail }, onTranscript) {
+function startRemoteTranscriptStream({ backendUrl, licenseEmail, headers }, onTranscript) {
   stopRemoteTranscriptStream();
 
   transcriptCb = typeof onTranscript === 'function' ? onTranscript : () => {};
@@ -172,7 +173,9 @@ function startRemoteTranscriptStream({ backendUrl, licenseEmail }, onTranscript)
   if (!email) throw new Error('License email is required');
 
   const base = normalizeBackendUrl(backendUrl);
-  currentUrl = `${base}?email=${encodeURIComponent(email)}`;
+  if(!headers?.authorization||!headers['x-topper-interview'])throw new Error('Active interview required');
+  audioHeaders=headers;
+  currentUrl=base;
 
   manuallyStopped = false;
   permanentClose = false;
@@ -208,6 +211,7 @@ function stopRemoteTranscriptStream() {
   bufferedChunks = [];
   opened = false;
   currentUrl = '';
+  audioHeaders=undefined;
   reconnectAttempt = 0;
 
   clearReconnect();
