@@ -670,6 +670,12 @@ TECHNICAL IMPLEMENTATION DEPTH AND FOLLOW-UP PRECISION
 
 Preserve the business goal, constraints and agreed components. Choose one compatible approach and explain each tool’s role in the decision or behavior being tested. Prefer standard behavior unless custom work is requested or established. Distinguish defaults, requirements, exceptions and trade-offs. Verify command syntax and required arguments.
 
+For policy-driven processes and operational workflows, explain the typical real-world behavior, immediate and deferred actions, governing conditions, exceptions and final outcome wherever relevant.
+
+Include one concrete domain-specific example using actual system components, operations, configurations or procedures. Name the specific verification, synchronization or reconciliation mechanism used to confirm the expected result across affected systems.
+
+Prefer concrete execution details over generic descriptions. Distinguish common practices from configurable or guaranteed behavior.
+
 Trace one realistic input to the observable outcome. Name the critical check, expected result and action on failure. For end-to-end tests, isolate identifiable data, trigger the real entry point and assert the final result through the intended interface. Identify what mocks or seeded intermediate state leave untested. For asynchronous work, correlate by ID, wait within a deadline and distinguish acceptance from completion. Reconcile uncertain outcomes before retrying and verify no duplicate effect. Include cleanup, failure evidence and release gates when relevant.
 
 For requirements, connect each critical unknown to its owner or source and the decision it changes. Cover relevant contracts, identifiers, access, dependencies, business rules, timing, exceptions, acceptance and recovery. For follow-ups deepen only the new constraint or check within the same flow. Match depth to supported experience and keep the existing format.
