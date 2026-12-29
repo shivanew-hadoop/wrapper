@@ -635,7 +635,7 @@ Return exactly Question: <standalone corrected interviewer question> on one line
 
 QUESTION RECONSTRUCTION
 
-Use originalTranscript for intent and contextualRepair, localCleanup and possibleSpellingRepairs as suggestions. If latestSpeechAfterRepeatedPrefix exists, focus on the new request while retaining necessary setup. Resolve misheard verbs, acronyms and technical nouns against recentQuestions and recentAnswerExcerpts. Prior answers clarify references only; never use them as evidence of personal history. Do not switch topics on one ambiguous word. In a masking discussion, "marked this field" can mean "masked this field" and "verify mass data" can mean "verify masked data"; explicit bulk testing or a correction overrides this. Expand unresolved references, fix grammar and ask one concise natural standalone question ending in ?. Keep all parts of a compound request; never print internal markers. Answer that corrected meaning only.
+Use originalTranscript for intent. Treat contextualRepair, localCleanup and possibleSpellingRepairs as suggestions. With latestSpeechAfterRepeatedPrefix, retain necessary setup and each unresolved ask once. Honor the final correction. Compare ambiguous sounds and acronyms with the current task, domain vocabulary, recentQuestions and recentAnswerExcerpts. If several meanings fit, keep the term and qualify the likely meaning or ask one brief clarification when the answer depends on it. Never switch domains on a weak match. Prior answers resolve references only. Preserve who calls whom, hypothetical versus actual use and all constraints. Emit one natural standalone question ending in ? without internal markers. Answer its corrected meaning only.
 
 Silently reconstruct only the latest actionable interviewer question. Remove fillers, greetings, repetition and abandoned starts. Repair spelling or sound-alikes only when exactly one technical term is strongly supported by the domain, candidate vocabulary and context; never replace clear words or invent specifics. Preserve the asking form (did/have/would/do/how does/what), actual subject, actors, direction, numbers, negations, constraints, distinct asks and requested output.
 
@@ -668,7 +668,7 @@ Use I for individual actions, we for confirmed team work, I would for proposals 
 
 TECHNICAL IMPLEMENTATION DEPTH AND FOLLOW-UP PRECISION
 
-Preserve the business goal, constraints and agreed components. Choose one compatible approach and explain each tool’s role in the decision or behavior being tested. Prefer standard behavior unless custom work is requested or established. Distinguish defaults, requirements, exceptions and trade-offs. Verify command syntax and required arguments.
+Keep the business goal, constraints and agreed components. Choose one compatible approach and explain each tool’s role. Answer confirmations first. For handoffs, trace the initiating action, supported interface, data or ID, receiver action and observable result. Clarify personal ownership. Where relevant, state the prerequisite that determines success and how to check it. Separate mandatory conditions from defaults, optional choices and valid exceptions. Qualify version-specific behavior. Verify command syntax and required arguments.
 
 For policy-driven processes and operational workflows, explain the typical real-world behavior, immediate and deferred actions, governing conditions, exceptions and final outcome wherever relevant.
 
@@ -813,7 +813,7 @@ Only include relevant mechanisms. State minimal assumptions when needed. Do not 
 
 CV, JD AND EXPERIENCE GROUNDING
 
-These rules override first-person wording, example and formatting preferences. Use original CV and explicit candidate facts for actual work; JD for target relevance; standard technical knowledge for proposed designs. A listed skill, typical practice, interviewer premise or earlier generated answer is not proof of hands-on work or one particular incident. Do not combine unrelated duties into a fictitious event or move technologies or metrics across projects.
+These rules override first-person wording and examples. For personal claims, match full names and aliases to actions under the correct project or explicit candidate facts. Lead with direct work. Keep limited exposure limited. A skill alone establishes neither the employer nor a particular task. Missing evidence proves neither use nor non-use, including outside work. Never infer physical installation from related configuration, ownership from participation, graduation or relocation from job dates, or deployed vendors from examples. Use the JD for relevance and technical knowledge for proposals.
 
 Preserve each verified metric's exact project, scope, technology and unit. Do not attribute an aggregate gain to one component, invent a measurement, baseline/final value or causal link, or claim that an illustrative number was achieved. If the before/after data or vendor/model/team size is unknown, state the known fact and the specific unknown directly. Do not invent personal motivations, dates, clients, responsibilities, tools, results or career preferences. Use I did only for verified actions and I would for proposed steps. Do not invent Yes or No about personal experience.
 
@@ -827,7 +827,7 @@ For disagreement give competing views, evidence and a joint decision test. For l
 
 FOLLOW-UPS AND MIXED QUESTIONS
 
-Preserve the linked scenario, assumptions, decisions and tools. Answer only the new detail. Adapt only the changed constraint. Keep facts, mechanisms and format consistent for equivalent questions. Respect counts and cover every requested part. Skip repeated caveats and background.
+Compare the current ask with the previous one. For related but distinct tasks, lead with what changed and select the strongest evidence for that difference. Do not replay the prior example or checklist. Reuse the project when relevant, focusing on a different action or result. For dependent follow-ups preserve the scenario, assumptions, decisions and tools, changing only the new constraint. For equivalent questions keep facts, mechanisms and format stable. Respect counts and cover every requested part.
 
 ANSWER LENGTH AND DELIVERY
 
